@@ -25,7 +25,7 @@ const PIN_SCRUB = 1.2;
  * Full-bleed theme band.
  *
  * Dark + pin:
- * 1) 100vh black sticks (CSS sticky)
+ * 1) Black stage sticks (CSS sticky; grows with content on small screens)
  * 2) data-pin-item pieces reveal one-by-one
  * 3) runway ends → whole stage scrolls away
  */
@@ -48,6 +48,7 @@ export function ThemeBand({
   const lenis = useLenis();
   const rootRef = useRef<HTMLDivElement>(null);
   const runwayRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const play = Boolean(pin && animate && !reduced && theme === "dark");
 
@@ -77,8 +78,9 @@ export function ThemeBand({
     }
 
     const runway = runwayRef.current;
+    const panel = panelRef.current;
     const stage = stageRef.current;
-    if (!runway || !stage) return;
+    if (!runway || !panel || !stage) return;
 
     const items = Array.from(stage.querySelectorAll<HTMLElement>("[data-pin-item]"));
     const targets = items.length > 0 ? items : [stage];
@@ -87,8 +89,13 @@ export function ThemeBand({
       PIN_SCROLL_BASE + targets.length * PIN_SCROLL_PER_ITEM,
     );
 
-    // 100vh sticky panel + extra scroll while stuck
-    runway.style.height = `${100 + scrollExtra}vh`;
+    // Runway = sticky panel height + pin scroll distance (panel may exceed 100vh on mobile)
+    const sizeRunway = () => {
+      const panelH = panel.offsetHeight;
+      const extraPx = (scrollExtra / 100) * window.innerHeight;
+      runway.style.height = `${panelH + extraPx}px`;
+    };
+    sizeRunway();
 
     gsap.set(targets, { autoAlpha: 0, y: 48 });
 
@@ -118,12 +125,21 @@ export function ThemeBand({
     const onLenisScroll = () => ScrollTrigger.update();
     lenis?.on("scroll", onLenisScroll);
 
-    const refresh = () => ScrollTrigger.refresh();
+    const refresh = () => {
+      sizeRunway();
+      ScrollTrigger.refresh();
+    };
     requestAnimationFrame(refresh);
     const t = window.setTimeout(refresh, 100);
 
+    const ro = new ResizeObserver(refresh);
+    ro.observe(panel);
+    window.addEventListener("resize", refresh);
+
     return () => {
       window.clearTimeout(t);
+      window.removeEventListener("resize", refresh);
+      ro.disconnect();
       lenis?.off("scroll", onLenisScroll);
       tl.scrollTrigger?.kill();
       tl.kill();
@@ -155,12 +171,13 @@ export function ThemeBand({
     >
       {/*
         Sticky needs a tall parent AND no overflow:hidden ancestor.
-        Panel is exactly 100vh and sticks until the runway is scrolled through.
+        Panel grows with content on small screens. Negative sticky top
+        (calc) lets a taller-than-viewport panel scroll through while pinned.
       */}
       <div ref={runwayRef} className="relative w-full" style={{ height: "160vh" }}>
         <div
-          className="sticky top-0 z-10 flex h-screen w-full items-center overflow-y-auto bg-[var(--bg)]"
-          style={{ height: "100vh" }}
+          ref={panelRef}
+          className="sticky top-[calc(100vh-100%)] z-10 flex min-h-screen w-full items-start bg-[var(--bg)] py-8 sm:py-10 lg:top-0 lg:h-screen lg:min-h-0 lg:items-center lg:overflow-hidden lg:py-0"
         >
           <div ref={stageRef} className="w-full">
             {children}
