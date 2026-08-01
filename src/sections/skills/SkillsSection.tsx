@@ -36,7 +36,7 @@ export function SkillsSection() {
                 className={cn(
                   "rounded-full border px-5 py-3 text-left text-sm font-medium transition duration-300 lg:w-full",
                   active === group.title
-                    ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                    ? "border-[var(--accent)] bg-[var(--accent)] !text-white"
                     : "border-[var(--border)] bg-white text-[var(--muted)] hover:border-[var(--ink)]/20 hover:text-[var(--ink)]",
                 )}
                 data-cursor={group.title}

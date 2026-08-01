@@ -30,7 +30,7 @@ export function MagneticButton({
         className={cn(
           "group inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-medium transition-all duration-300 active:scale-[0.98]",
           variant === "primary"
-            ? "bg-[var(--ink)] text-white hover:bg-[var(--accent)]"
+            ? "bg-[var(--ink)] !text-white hover:bg-[var(--accent)] hover:!text-white"
             : "border border-[var(--border)] bg-white text-[var(--ink)] hover:border-[var(--ink)]/30",
           className,
         )}

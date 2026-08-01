@@ -14,7 +14,7 @@ export function HeroSection() {
   return (
     <section
       id="home"
-      className="relative mx-auto flex min-h-[calc(100svh-5rem)] max-w-6xl scroll-mt-28 flex-col justify-center px-6 pb-20 pt-16 md:pb-28 md:pt-24"
+      className="relative mx-auto flex min-h-[calc(100svh-5rem)] max-w-6xl scroll-mt-28 flex-col justify-center px-6 pb-20 pt-16 md:pb-28 md:pt-20"
     >
       <motion.p
         initial={reduced ? false : { opacity: 0, y: 12 }}

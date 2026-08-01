@@ -112,7 +112,7 @@ export function ContactSection() {
               <button
                 type="submit"
                 disabled={sending}
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--ink)] px-6 py-3 text-sm font-medium text-white transition hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--ink)] px-6 py-3 text-sm font-medium !text-white transition hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
                 data-cursor="Send"
               >
                 {sending ? "Sending" : "Send Message"}
