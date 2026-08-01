@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Portfolio Design System — Aryan Delawadia</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Syne:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #e9e9eb;
+        --bg-elevated: #ffffff;
+        --fg: #0a0a0a;
+        --muted: rgba(10, 10, 10, 0.55);
+        --muted-soft: rgba(10, 10, 10, 0.42);
+        --border: rgba(10, 10, 10, 0.1);
+        --accent: #2563eb;
+        --accent-soft: #3b82f6;
+        --panel: #f3f3f0;
+        --ink: #0a0a0a;
+        --paper: #e9e9eb;
+      }
+
+      [data-theme="dark"] {
+        --bg: #0a0a0a;
+        --bg-elevated: #141414;
+        --fg: #f4f4f5;
+        --muted: rgba(244, 244, 245, 0.62);
+        --muted-soft: rgba(244, 244, 245, 0.42);
+        --border: rgba(255, 255, 255, 0.12);
+        --accent: #3b82f6;
+        --accent-soft: #60a5fa;
+        --panel: #161616;
+        --ink: #f4f4f5;
+        --paper: #0a0a0a;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: "Outfit", ui-sans-serif, system-ui, sans-serif;
+        line-height: 1.5;
+      }
+
+      .font-display {
+        font-family: "Syne", ui-sans-serif, system-ui, sans-serif;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      ::selection {
+        background: rgba(37, 99, 235, 0.18);
+        color: var(--ink);
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+
+      .shell {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 2.5rem 1.5rem 5rem;
+      }
+
+      header.top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 3rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .ad {
+        display: grid;
+        place-items: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 10px;
+        background: #0a0a0a;
+        color: #fff;
+        font-family: "Syne", sans-serif;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+
+      [data-theme="dark"] .ad {
+        background: #fff;
+        color: #0a0a0a;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0 0 0.75rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.22em;
+        color: var(--muted-soft);
+      }
+
+      .accent-dot {
+        width: 0.375rem;
+        height: 0.375rem;
+        border-radius: 9999px;
+        background: var(--accent);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: "Syne", sans-serif;
+        font-size: clamp(2rem, 5vw, 3.25rem);
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 1.05;
+      }
+
+      h1 span {
+        color: var(--accent);
+      }
+
+      .lede {
+        margin: 0.75rem 0 0;
+        max-width: 36rem;
+        color: var(--muted);
+        font-size: 1.05rem;
+      }
+
+      .toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        border: 1px solid var(--border);
+        background: var(--bg-elevated);
+        color: var(--ink);
+        border-radius: 9999px;
+        padding: 0.65rem 1.1rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: 0.25s ease;
+      }
+
+      .toggle:hover {
+        border-color: color-mix(in srgb, var(--ink) 30%, transparent);
+      }
+
+      nav.toc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 3rem;
+      }
+
+      nav.toc a {
+        border: 1px solid var(--border);
+        background: var(--bg-elevated);
+        border-radius: 9999px;
+        padding: 0.45rem 0.85rem;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        transition: 0.2s ease;
+      }
+
+      nav.toc a:hover {
+        color: var(--ink);
+        border-color: color-mix(in srgb, var(--ink) 25%, transparent);
+      }
+
+      section {
+        margin-bottom: 3.5rem;
+        scroll-margin-top: 1.5rem;
+      }
+
+      section > h2 {
+        margin: 0 0 1.25rem;
+        font-family: "Syne", sans-serif;
+        font-size: clamp(1.5rem, 3vw, 2.25rem);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+
+      h3 {
+        margin: 1.75rem 0 0.85rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+
+      p,
+      li {
+        color: var(--muted);
+      }
+
+      ul {
+        margin: 0.5rem 0 0;
+        padding-left: 1.15rem;
+      }
+
+      li + li {
+        margin-top: 0.35rem;
+      }
+
+      .paper {
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        padding: 1.25rem 1.35rem;
+        box-shadow:
+          0 1px 0 rgba(10, 10, 10, 0.03),
+          0 24px 60px rgba(10, 10, 10, 0.04);
+      }
+
+      [data-theme="dark"] .paper {
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.04),
+          0 24px 60px rgba(0, 0, 0, 0.35);
+      }
+
+      .grid-swatches {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 0.85rem;
+      }
+
+      .swatch {
+        border: 1px solid var(--border);
+        border-radius: 0.85rem;
+        overflow: hidden;
+        background: var(--bg-elevated);
+      }
+
+      .swatch .chip {
+        height: 4.25rem;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .swatch .meta {
+        padding: 0.7rem 0.8rem 0.85rem;
+      }
+
+      .swatch .name {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .swatch .val {
+        margin-top: 0.2rem;
+        font-size: 0.7rem;
+        color: var(--muted-soft);
+        word-break: break-all;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 0.7rem 0.75rem;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+
+      th {
+        font-size: 0.7rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted-soft);
+        font-weight: 600;
+      }
+
+      td code,
+      p code,
+      li code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.78em;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 0.35rem;
+        padding: 0.1rem 0.35rem;
+        color: var(--ink);
+      }
+
+      .type-hero {
+        font-family: "Syne", sans-serif;
+        font-size: clamp(2.5rem, 8vw, 4.5rem);
+        font-weight: 600;
+        line-height: 1.02;
+        letter-spacing: -0.04em;
+        color: var(--ink);
+      }
+
+      .type-hero .accent {
+        color: var(--accent);
+      }
+
+      .type-h2 {
+        font-family: "Syne", sans-serif;
+        font-size: clamp(1.875rem, 4vw, 3rem);
+        font-weight: 600;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        border-radius: 9999px;
+        padding: 0.875rem 1.5rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition: 0.3s ease;
+      }
+
+      .btn:active {
+        transform: scale(0.98);
+      }
+
+      .btn-primary {
+        background: var(--ink);
+        color: var(--bg);
+      }
+
+      .btn-primary:hover {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .btn-ghost {
+        background: var(--bg-elevated);
+        border-color: var(--border);
+        color: var(--ink);
+      }
+
+      .btn-ghost:hover {
+        border-color: color-mix(in srgb, var(--ink) 30%, transparent);
+      }
+
+      .btn-outline {
+        background: transparent;
+        border-color: color-mix(in srgb, var(--ink) 85%, transparent);
+        color: var(--ink);
+      }
+
+      .btn-outline:hover {
+        background: var(--ink);
+        color: var(--bg);
+      }
+
+      .btn-compact {
+        padding: 0.625rem 1rem;
+      }
+
+      .btn-hire {
+        padding: 0.625rem 1.1rem;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 9999px;
+        border: 1px solid var(--border);
+        background: var(--bg-elevated);
+        padding: 0.25rem 0.75rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        color: var(--muted);
+      }
+
+      .radius-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: flex-end;
+      }
+
+      .radius-demo {
+        display: grid;
+        place-items: center;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        color: var(--muted-soft);
+        font-size: 0.7rem;
+        text-align: center;
+        padding: 0.5rem;
+      }
+
+      .bands {
+        display: grid;
+        gap: 0.5rem;
+      }
+
+      .band {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.85rem 1rem;
+        border-radius: 0.75rem;
+        border: 1px solid var(--border);
+        font-size: 0.9rem;
+      }
+
+      .band.light {
+        background: #e9e9eb;
+        color: #0a0a0a;
+      }
+
+      .band.dark {
+        background: #0a0a0a;
+        color: #f4f4f5;
+        border-color: rgba(255, 255, 255, 0.12);
+      }
+
+      .band .tag {
+        font-size: 0.65rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        opacity: 0.55;
+      }
+
+      .band .pin {
+        font-size: 0.65rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #60a5fa;
+      }
+
+      .input-demo {
+        width: 100%;
+        max-width: 22rem;
+        border-radius: 0.75rem;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--ink);
+        padding: 0.75rem 1rem;
+        font: inherit;
+      }
+
+      .input-demo:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+
+      .rule {
+        height: 1px;
+        width: 100%;
+        background: var(--border);
+        margin: 1.25rem 0;
+      }
+
+      .two-col {
+        display: grid;
+        gap: 1.25rem;
+      }
+
+      @media (min-width: 840px) {
+        .two-col {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      footer.page-foot {
+        margin-top: 2rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--border);
+        font-size: 0.75rem;
+        color: var(--muted-soft);
+      }
+
+      footer.page-foot a {
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="top">
+        <div>
+          <p class="eyebrow"><span class="accent-dot"></span> Design system</p>
+          <div class="brand" style="margin-top: 0.35rem">
+            <span class="ad" aria-hidden="true">AD</span>
+            <h1>Portfolio <span>Design</span></h1>
+          </div>
+          <p class="lede">
+            Visual reference for colors, type, spacing, buttons, and components — matching
+            <code>design.md</code> and the live editorial portfolio.
+          </p>
+        </div>
+        <button class="toggle" type="button" id="themeToggle" aria-pressed="false">
+          Toggle dark
+        </button>
+      </header>
+
+      <nav class="toc" aria-label="Sections">
+        <a href="#principles">Principles</a>
+        <a href="#colors">Colors</a>
+        <a href="#type">Typography</a>
+        <a href="#layout">Layout</a>
+        <a href="#radius">Radius</a>
+        <a href="#buttons">Buttons</a>
+        <a href="#components">Components</a>
+        <a href="#motion">Motion</a>
+        <a href="#bands">Theme bands</a>
+        <a href="#files">Files</a>
+      </nav>
+
+      <section id="principles">
+        <h2 class="font-display">Design principles</h2>
+        <div class="paper">
+          <ul>
+            <li><strong style="color: var(--ink)">Editorial, not dashboard</strong> — one composition per viewport.</li>
+            <li><strong style="color: var(--ink)">Brand first</strong> — AD mark + large Syne names; blue accent, not purple/cream.</li>
+            <li><strong style="color: var(--ink)">Light ↔ dark rhythm</strong> — alternating ThemeBands; dark stages may pin.</li>
+            <li><strong style="color: var(--ink)">Motion with purpose</strong> — TextReveal, magnetic CTAs, Lenis; respect reduced motion.</li>
+            <li><strong style="color: var(--ink)">Fine-pointer cursor</strong> — custom cursor on desktop; native on touch.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="colors">
+        <h2 class="font-display">Color tokens</h2>
+        <p>Tokens swap under <code>[data-theme="light|dark"]</code>. Use the toggle above to preview.</p>
+
+        <h3>Core palette</h3>
+        <div class="grid-swatches" id="swatches"></div>
+
+        <h3>Contrast rule</h3>
+        <div class="paper">
+          <p style="margin: 0">
+            Ink-filled buttons use <code>text: var(--bg)</code> on <code>background: var(--ink)</code>
+            so labels stay readable on both themes. Do not hardcode white text on ink fills.
+          </p>
+        </div>
+      </section>
+
+      <section id="type">
+        <h2 class="font-display">Typography</h2>
+        <div class="two-col">
+          <div class="paper">
+            <p class="eyebrow"><span class="accent-dot"></span> Software developer · India</p>
+            <div class="type-hero">
+              Aryan<br /><span class="accent">Delawadia</span>
+            </div>
+            <p style="margin: 1rem 0 0; font-size: 1.125rem; max-width: 28rem">
+              Hero: Syne · clamp(3.2rem, 10vw, 7.5rem) · tracking -0.04em
+            </p>
+          </div>
+          <div class="paper">
+            <p class="eyebrow"><span class="accent-dot"></span> Selected work</p>
+            <div class="type-h2">Featured systems with real application shape.</div>
+            <p style="margin: 1rem 0 0; max-width: 28rem">
+              Section H2: Syne · text-3xl → md:text-5xl · Outfit body for descriptions.
+            </p>
+          </div>
+        </div>
+
+        <h3>Font stack</h3>
+        <div class="paper" style="overflow-x: auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Role</th>
+                <th>Family</th>
+                <th>Variable</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Body</td>
+                <td>Outfit</td>
+                <td><code>--font-body</code></td>
+              </tr>
+              <tr>
+                <td>Display</td>
+                <td>Syne</td>
+                <td><code>--font-display</code> · <code>.font-display</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Uppercase tracking</h3>
+        <div class="paper" style="overflow-x: auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Context</th>
+                <th>Tracking</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Hero eyebrow</td><td><code>0.24em</code></td></tr>
+              <tr><td>Scroll cue</td><td><code>0.28em</code></td></tr>
+              <tr><td>Section eyebrow</td><td><code>0.22em</code></td></tr>
+              <tr><td>Project type / modal H4</td><td><code>0.18em</code></td></tr>
+              <tr><td>Form labels</td><td><code>0.16em</code></td></tr>
+              <tr><td>Nav links</td><td><code>0.14em–0.16em</code></td></tr>
+              <tr><td>Hire Me</td><td><code>0.18em</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="layout">
+        <h2 class="font-display">Layout &amp; spacing</h2>
+        <div class="paper" style="overflow-x: auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Token</th>
+                <th>Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Content max width</td><td><code>max-w-6xl</code> (72rem)</td></tr>
+              <tr><td>Horizontal padding</td><td><code>px-6</code></td></tr>
+              <tr><td>Scroll offset</td><td><code>scroll-mt-28</code></td></tr>
+              <tr><td>Hero text column</td><td><code>max-w-2xl</code> · md 58% · lg 55%</td></tr>
+              <tr><td>Description max</td><td><code>max-w-xl</code></td></tr>
+              <tr><td>Hero padding</td><td><code>py-10 md:py-14</code></td></tr>
+              <tr><td>Pinned sections</td><td><code>py-16 md:py-20</code></td></tr>
+              <tr><td>Projects / Experience</td><td><code>py-20 md:py-28</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="radius">
+        <h2 class="font-display">Radius</h2>
+        <div class="radius-row">
+          <div class="radius-demo" style="width: 5rem; height: 2.5rem; border-radius: 9999px">full</div>
+          <div class="radius-demo" style="width: 3.5rem; height: 3.5rem; border-radius: 10px">10px AD</div>
+          <div class="radius-demo" style="width: 5.5rem; height: 3.5rem; border-radius: 0.75rem">xl</div>
+          <div class="radius-demo" style="width: 6rem; height: 4rem; border-radius: 1rem">2xl</div>
+          <div class="radius-demo" style="width: 6.5rem; height: 4rem; border-radius: 1.75rem">1.75rem</div>
+          <div class="radius-demo" style="width: 7rem; height: 4rem; border-radius: 1.5rem">3xl / 28px nav</div>
+        </div>
+      </section>
+
+      <section id="buttons">
+        <h2 class="font-display">Buttons &amp; CTAs</h2>
+        <p>
+          Base: <code>rounded-full px-6 py-3.5 text-sm</code> · magnetic strength <code>0.28</code> ·
+          <code>active:scale-[0.98]</code>
+        </p>
+        <div class="paper">
+          <div class="btn-row">
+            <button class="btn btn-primary" type="button">View Projects ↗</button>
+            <button class="btn btn-ghost" type="button">Contact Me</button>
+            <button class="btn btn-outline btn-hire" type="button">Hire Me</button>
+            <button class="btn btn-primary btn-compact" type="button">Source ↗</button>
+            <button class="btn btn-ghost btn-compact" type="button">Case study</button>
+          </div>
+          <div class="rule"></div>
+          <div class="btn-row">
+            <span class="badge">React</span>
+            <span class="badge">Next.js</span>
+            <span class="badge">TypeScript</span>
+            <span class="badge" style="padding: 0.5rem 1rem; font-size: 0.875rem; color: var(--ink)">Node.js</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="components">
+        <h2 class="font-display">Components</h2>
+        <div class="two-col">
+          <div class="paper">
+            <h3 style="margin-top: 0">Paper card</h3>
+            <p style="margin: 0">
+              <code>bg-elevated</code> · 1px border · soft dual shadow (stronger on dark). Form padding
+              <code>p-5 md:p-6</code>; skills card <code>p-7 md:p-10</code>.
+            </p>
+          </div>
+          <div class="paper">
+            <h3 style="margin-top: 0">Form input</h3>
+            <label class="eyebrow" for="demo-input" style="display: inline-flex; margin-bottom: 0.5rem">
+              Your name
+            </label>
+            <input class="input-demo" id="demo-input" type="text" placeholder="Name" />
+          </div>
+        </div>
+
+        <h3>Navbar</h3>
+        <div class="paper" style="overflow-x: auto">
+          <table>
+            <tbody>
+              <tr><td>Height</td><td><code>64px</code> · md <code>72px</code></td></tr>
+              <tr><td>Shell</td><td><code>rounded-[28px]</code> · blur · light white / dark <code>#141414/88</code></td></tr>
+              <tr><td>AD mark</td><td><code>36–40px</code> · <code>rounded-[10px]</code></td></tr>
+              <tr><td>Links</td><td><code>11–12px</code> uppercase · active 1px underline</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Modal</h3>
+        <div class="paper">
+          <p style="margin: 0">
+            Width <code>min(920px, 92vw)</code> · max-height <code>90vh</code> ·
+            <code>rounded-3xl</code> · overlay ink/40 + blur · padding <code>p-6 md:p-8</code>.
+          </p>
+        </div>
+      </section>
+
+      <section id="motion">
+        <h2 class="font-display">Motion</h2>
+        <div class="paper" style="overflow-x: auto">
+          <table>
+            <thead>
+              <tr>
+                <th>System</th>
+                <th>Values</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>TextReveal ease</td><td><code>[0.16, 1, 0.3, 1]</code></td></tr>
+              <tr><td>UI / FadeIn / nav ease</td><td><code>[0.22, 1, 0.36, 1]</code></td></tr>
+              <tr><td>Chars</td><td>1.0s · stagger 0.05s</td></tr>
+              <tr><td>Words</td><td>0.95s · stagger 0.09s</td></tr>
+              <tr><td>Lines</td><td>1.15s · stagger 0.2s</td></tr>
+              <tr><td>FadeIn</td><td>y 24 · 0.7s · once</td></tr>
+              <tr><td>Lenis</td><td>lerp 0.08 · duration 1.2</td></tr>
+              <tr><td>Marquee</td><td>120s linear · pause on hover</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="bands">
+        <h2 class="font-display">Theme band order</h2>
+        <div class="bands">
+          <div class="band light"><span>1 · Home</span><span class="tag">Light</span></div>
+          <div class="band dark"><span>2 · About</span><span class="pin">Dark · pin</span></div>
+          <div class="band light"><span>3 · Projects</span><span class="tag">Light</span></div>
+          <div class="band dark"><span>4 · Skills</span><span class="pin">Dark · pin</span></div>
+          <div class="band light"><span>5 · Experience</span><span class="tag">Light</span></div>
+          <div class="band dark"><span>6 · Contact</span><span class="pin">Dark · pin</span></div>
+          <div class="band light"><span>7 · Footer</span><span class="tag">Light</span></div>
+        </div>
+        <p style="margin-top: 1rem">
+          Pin height ≈ <code>max(70, 32 + items × 14)</code> vh · scrub <code>1.2</code>
+        </p>
+      </section>
+
+      <section id="files">
+        <h2 class="font-display">File map</h2>
+        <div class="paper" style="overflow-x: auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Path</th>
+                <th>Role</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>src/app/globals.css</code></td><td>Tokens, utilities, paper-card</td></tr>
+              <tr><td><code>src/app/layout.tsx</code></td><td>Fonts, metadata</td></tr>
+              <tr><td><code>src/app/page.tsx</code></td><td>ThemeBand sequence</td></tr>
+              <tr><td><code>MagneticButton.tsx</code></td><td>Button system</td></tr>
+              <tr><td><code>SectionHeading.tsx</code></td><td>Section titles</td></tr>
+              <tr><td><code>Navbar.tsx</code></td><td>Surface-aware chrome</td></tr>
+              <tr><td><code>ThemeBand.tsx</code></td><td>Light/dark + pin</td></tr>
+              <tr><td><code>design/design.md</code></td><td>Markdown source of this doc</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="page-foot">
+        Also documented in <a href="./design.md">design.md</a> · Portfolio design folder
+      </footer>
+    </div>
+
+    <script>
+      const tokens = [
+        ["--bg / --paper", "var(--bg)", "Page background"],
+        ["--bg-elevated", "var(--bg-elevated)", "Cards / elevated"],
+        ["--ink / --fg", "var(--ink)", "Primary text"],
+        ["--muted", "var(--muted)", "Body copy"],
+        ["--muted-soft", "var(--muted-soft)", "Eyebrows / meta"],
+        ["--border", "var(--border)", "Hairlines"],
+        ["--panel", "var(--panel)", "Soft panels"],
+        ["--accent", "var(--accent)", "Accent blue"],
+        ["--accent-soft", "var(--accent-soft)", "Soft accent"],
+      ];
+
+      const hexFallback = {
+        light: {
+          "--bg / --paper": "#e9e9eb",
+          "--bg-elevated": "#ffffff",
+          "--ink / --fg": "#0a0a0a",
+          "--muted": "rgba(10,10,10,0.55)",
+          "--muted-soft": "rgba(10,10,10,0.42)",
+          "--border": "rgba(10,10,10,0.1)",
+          "--panel": "#f3f3f0",
+          "--accent": "#2563eb",
+          "--accent-soft": "#3b82f6",
+        },
+        dark: {
+          "--bg / --paper": "#0a0a0a",
+          "--bg-elevated": "#141414",
+          "--ink / --fg": "#f4f4f5",
+          "--muted": "rgba(244,244,245,0.62)",
+          "--muted-soft": "rgba(244,244,245,0.42)",
+          "--border": "rgba(255,255,255,0.12)",
+          "--panel": "#161616",
+          "--accent": "#3b82f6",
+          "--accent-soft": "#60a5fa",
+        },
+      };
+
+      function renderSwatches() {
+        const root = document.getElementById("swatches");
+        const mode = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+        root.innerHTML = tokens
+          .map(([name, cssVar, usage]) => {
+            const val = hexFallback[mode][name];
+            return `<article class="swatch">
+              <div class="chip" style="background:${cssVar}"></div>
+              <div class="meta">
+                <div class="name">${name}</div>
+                <div class="val">${val}<br />${usage}</div>
+              </div>
+            </article>`;
+          })
+          .join("");
+      }
+
+      const toggle = document.getElementById("themeToggle");
+      toggle.addEventListener("click", () => {
+        const dark = document.documentElement.getAttribute("data-theme") === "dark";
+        document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
+        toggle.setAttribute("aria-pressed", String(!dark));
+        toggle.textContent = dark ? "Toggle dark" : "Toggle light";
+        renderSwatches();
+      });
+
+      renderSwatches();
+    </script>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useLenis } from "lenis/react";
 import { Menu, X } from "lucide-react";
@@ -10,6 +10,11 @@ import { navLinks } from "@/constants/portfolio";
 import { usePortfolioReady } from "@/hooks/usePortfolioReady";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { cn } from "@/lib/cn";
+
+/** Ignore tiny jitter; require a clearer direction change before toggling. */
+const SCROLL_DELTA = 8;
+/** Always keep the bar visible near the top of the page. */
+const TOP_REVEAL = 56;
 
 function navBandFor(id: string): HTMLElement | null {
   const section = document.getElementById(id);
@@ -20,28 +25,33 @@ function navBandFor(id: string): HTMLElement | null {
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [navHover, setNavHover] = useState(false);
   const ready = usePortfolioReady();
   const reduced = useReducedMotion();
   const lenis = useLenis();
   const [active, setActive] = useState("home");
   const [surface, setSurface] = useState<"light" | "dark">("light");
-  const dark = surface === "dark";
-
-  useEffect(() => {
-    const html = document.documentElement;
-    const sync = () => setSurface(html.dataset.surface === "dark" ? "dark" : "light");
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(html, { attributes: true, attributeFilter: ["data-surface"] });
-    return () => observer.disconnect();
-  }, []);
+  /** Black chrome only over dark bands; hover flips to white. */
+  const dark = surface === "dark" && !navHover;
+  const lastY = useRef(0);
 
   useEffect(() => {
     const sectionIds = navLinks.map((link) => link.href.replace("#", ""));
 
-    const updateActive = () => {
-      const focusY = window.innerHeight * 0.32;
+    const syncFromBands = () => {
+      const sampleY = 48;
+      const bands = document.querySelectorAll<HTMLElement>(".theme-surface[data-theme]");
+      let nextSurface: "light" | "dark" = "light";
       let current = sectionIds[0] ?? "home";
+      const focusY = window.innerHeight * 0.32;
+
+      for (const band of bands) {
+        const rect = band.getBoundingClientRect();
+        if (rect.top <= sampleY && rect.bottom > sampleY) {
+          nextSurface = band.dataset.theme === "dark" ? "dark" : "light";
+        }
+      }
 
       for (const id of sectionIds) {
         const band = navBandFor(id);
@@ -52,23 +62,66 @@ export function Navbar() {
         }
       }
 
+      setSurface((prev) => (prev === nextSurface ? prev : nextSurface));
       setActive((prev) => (prev === current ? prev : current));
+      document.documentElement.dataset.surface = nextSurface;
     };
 
-    updateActive();
-    window.addEventListener("scroll", updateActive, { passive: true });
-    window.addEventListener("resize", updateActive);
+    syncFromBands();
+    window.addEventListener("scroll", syncFromBands, { passive: true });
+    window.addEventListener("resize", syncFromBands);
 
     if (!reduced && lenis) {
-      lenis.on("scroll", updateActive);
+      lenis.on("scroll", syncFromBands);
     }
 
     return () => {
-      window.removeEventListener("scroll", updateActive);
-      window.removeEventListener("resize", updateActive);
-      lenis?.off("scroll", updateActive);
+      window.removeEventListener("scroll", syncFromBands);
+      window.removeEventListener("resize", syncFromBands);
+      lenis?.off("scroll", syncFromBands);
     };
   }, [lenis, reduced]);
+
+  useEffect(() => {
+    lastY.current = window.scrollY;
+
+    const applyScroll = (y: number) => {
+      if (open) {
+        setHidden(false);
+        lastY.current = y;
+        return;
+      }
+
+      const delta = y - lastY.current;
+
+      if (y <= TOP_REVEAL) {
+        setHidden(false);
+      } else if (delta > SCROLL_DELTA) {
+        setHidden(true);
+      } else if (delta < -SCROLL_DELTA) {
+        setHidden(false);
+      }
+
+      lastY.current = y;
+    };
+
+    const onWindowScroll = () => applyScroll(window.scrollY);
+    const onLenisScroll = (instance: { scroll: number }) => applyScroll(instance.scroll);
+
+    window.addEventListener("scroll", onWindowScroll, { passive: true });
+    if (!reduced && lenis) {
+      lenis.on("scroll", onLenisScroll);
+    }
+
+    return () => {
+      window.removeEventListener("scroll", onWindowScroll);
+      lenis?.off("scroll", onLenisScroll);
+    };
+  }, [lenis, open, reduced]);
+
+  useEffect(() => {
+    if (hidden) setNavHover(false);
+  }, [hidden]);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -78,7 +131,21 @@ export function Navbar() {
   }, [open]);
 
   return (
-    <header className="relative z-40 flex justify-center px-3 pt-3 md:px-5 md:pt-4">
+    <>
+    {/* Preserve layout height now that the bar is fixed */}
+    <div className="h-[76px] shrink-0 md:h-[88px]" aria-hidden />
+    <motion.header
+      className={cn(
+        "fixed inset-x-0 top-0 z-40 flex justify-center px-3 pt-3 md:px-5 md:pt-4",
+        hidden && !open && "pointer-events-none",
+      )}
+      initial={false}
+      animate={{ y: hidden && !open ? "-120%" : 0 }}
+      transition={{
+        duration: reduced ? 0 : 0.35,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+    >
       <AnimatePresence>
         {ready && (
           <motion.div
@@ -88,10 +155,12 @@ export function Navbar() {
             transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
           >
             <nav
+              onMouseEnter={() => setNavHover(true)}
+              onMouseLeave={() => setNavHover(false)}
               className={cn(
-                "relative flex h-[64px] items-center justify-between gap-3 overflow-hidden rounded-[28px] px-3 backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-500 md:h-[72px] md:gap-4 md:px-5",
+                "relative flex h-[64px] items-center justify-between gap-3 overflow-hidden rounded-[28px] px-3 backdrop-blur-xl transition-[background-color,border-color,box-shadow,color] duration-300 md:h-[72px] md:gap-4 md:px-5",
                 dark
-                  ? "border border-white/10 bg-[#141414]/88 shadow-[0_10px_40px_rgba(0,0,0,0.45)]"
+                  ? "border border-white/10 bg-[#141414]/92 shadow-[0_10px_40px_rgba(0,0,0,0.45)]"
                   : "border border-black/[0.06] bg-white/95 shadow-[0_10px_40px_rgba(0,0,0,0.06)]",
               )}
             >
@@ -104,7 +173,7 @@ export function Navbar() {
               >
                 <span
                   className={cn(
-                    "grid size-9 place-items-center rounded-[10px] font-display text-[11px] font-bold tracking-tight transition-colors duration-500 md:size-10 md:text-xs",
+                    "grid size-9 place-items-center rounded-[10px] font-display text-[11px] font-bold tracking-tight transition-colors duration-300 md:size-10 md:text-xs",
                     dark ? "bg-white !text-[#0a0a0a]" : "bg-[#0a0a0a] !text-white",
                   )}
                 >
@@ -192,7 +261,7 @@ export function Navbar() {
             exit={{ opacity: 0 }}
             className={cn(
               "fixed inset-0 z-40 flex flex-col items-center justify-center gap-6 md:hidden",
-              dark ? "bg-[#0a0a0a]" : "bg-[#e9e9eb]",
+              surface === "dark" ? "bg-[#0a0a0a]" : "bg-[#e9e9eb]",
             )}
           >
             {navLinks.map((link, index) => (
@@ -206,7 +275,7 @@ export function Navbar() {
                 data-cursor={link.title}
                 className={cn(
                   "font-display text-2xl font-semibold uppercase tracking-[0.12em]",
-                  dark ? "text-white" : "text-[#0a0a0a]",
+                  surface === "dark" ? "text-white" : "text-[#0a0a0a]",
                 )}
               >
                 {link.title}
@@ -220,13 +289,15 @@ export function Navbar() {
               cursorLabel="Hire"
               className={cn(
                 "mt-2 px-6 py-3 text-xs font-bold uppercase tracking-[0.18em]",
-                dark && "border-white/85 text-white hover:bg-white hover:!text-[#0a0a0a]",
+                surface === "dark" &&
+                  "border-white/85 text-white hover:bg-white hover:!text-[#0a0a0a]",
               )}
               onClick={() => setOpen(false)}
             />
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+    </motion.header>
+    </>
   );
 }
