@@ -9,6 +9,11 @@ export type SkillGroup = {
   skills: string[];
 };
 
+export type ProjectFeature = {
+  title: string;
+  detail: string;
+};
+
 export type Project = {
   title: string;
   type: string;
@@ -16,7 +21,15 @@ export type Project = {
   href: string;
   demo?: string;
   summary: string;
+  /** Short bullets shown on the project card */
   points: string[];
+  /** Longer case-study copy used in the modal */
+  overview: string;
+  challenge: string;
+  approach: string;
+  features: ProjectFeature[];
+  technical: string[];
+  outcomes: string[];
   stack: string[];
 };
 

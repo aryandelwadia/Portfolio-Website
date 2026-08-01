@@ -12,7 +12,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const reduced = useReducedMotion();
 
   const content = (
-    <div className="relative min-h-screen overflow-x-hidden bg-[var(--bg)] text-[var(--fg)]">
+    <div className="relative min-h-screen overflow-x-clip bg-[var(--bg)] text-[var(--fg)]">
       <a
         href="#home"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[120] focus:rounded-full focus:bg-[var(--ink)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"

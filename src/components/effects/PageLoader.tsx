@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
@@ -91,32 +91,106 @@ function useLoadProgress(enabled: boolean) {
   return { progress, done };
 }
 
+const AD_FONT_SIZE = 100;
+const AD_LETTER_SPACING = "-0.06em";
+
+function measureAdInk(el: SVGTextElement) {
+  const bbox = el.getBBox();
+  const family = getComputedStyle(el).fontFamily;
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx || bbox.width <= 0) return null;
+
+  ctx.font = `600 ${AD_FONT_SIZE}px ${family}`;
+  if ("letterSpacing" in ctx) {
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing =
+      AD_LETTER_SPACING;
+  }
+
+  const ascent = ctx.measureText("AD").actualBoundingBoxAscent;
+  if (!(ascent > 0)) return null;
+
+  // Keep SVG glyph bottom; pull the top down to the real capital ink (not font ascent).
+  const bottom = bbox.y + bbox.height;
+  const top = -ascent;
+
+  return {
+    x: bbox.x,
+    y: top,
+    width: bbox.width,
+    height: bottom - top,
+  };
+}
+
 function AdLogo({ progress }: { progress: number }) {
   const fill = Math.min(100, Math.max(0, progress));
+  const textRef = useRef<SVGTextElement>(null);
+  const clipId = `ad-fill-${useId().replace(/:/g, "")}`;
+  const [box, setBox] = useState({ x: 0, y: -72, width: 140, height: 72 });
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = textRef.current;
+      if (!el) return;
+      const next = measureAdInk(el);
+      if (next) setBox(next);
+    };
+
+    measure();
+    void document.fonts.ready.then(measure);
+  }, []);
+
+  const clipY = box.y + box.height * (1 - fill / 100);
+  const textStyle = {
+    fontFamily: "var(--font-display), ui-sans-serif, system-ui, sans-serif",
+    fontSize: AD_FONT_SIZE,
+    fontWeight: 600,
+    letterSpacing: AD_LETTER_SPACING,
+  } as const;
 
   return (
-    <div className="relative select-none" aria-hidden>
-      {/* Outline / empty state */}
-      <p className="font-display text-[clamp(5.5rem,22vw,9.5rem)] font-semibold leading-none tracking-[-0.06em] text-[var(--ink)]/[0.12]">
-        AD
-      </p>
+    <svg
+      aria-hidden
+      className="overflow-visible text-[var(--ink)]"
+      style={{
+        height: "clamp(5.5rem, 22vw, 9.5rem)",
+        aspectRatio: `${box.width} / ${box.height}`,
+      }}
+      viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <rect
+            x={box.x}
+            y={clipY}
+            width={box.width}
+            height={box.height * (fill / 100)}
+          />
+        </clipPath>
+      </defs>
 
-      {/* Fill rising from the bottom */}
-      <div
-        className="absolute inset-x-0 bottom-0 overflow-hidden transition-[height] duration-150 ease-out"
-        style={{ height: `${fill}%` }}
-      >
-        <p className="absolute inset-x-0 bottom-0 font-display text-[clamp(5.5rem,22vw,9.5rem)] font-semibold leading-none tracking-[-0.06em] text-[var(--ink)]">
-          AD
-        </p>
-      </div>
+      {/* Outline / empty state */}
+      <text ref={textRef} x={0} y={0} fill="currentColor" fillOpacity={0.12} style={textStyle}>
+        AD
+      </text>
+
+      {/* Fill rising from glyph bottom to glyph top */}
+      <text x={0} y={0} fill="currentColor" clipPath={`url(#${clipId})`} style={textStyle}>
+        AD
+      </text>
 
       {/* Accent edge line at the fill surface */}
-      <div
-        className="pointer-events-none absolute inset-x-0 h-px bg-[var(--accent)]/70 transition-[bottom] duration-150 ease-out"
-        style={{ bottom: `${fill}%` }}
+      <line
+        x1={box.x}
+        x2={box.x + box.width}
+        y1={clipY}
+        y2={clipY}
+        stroke="var(--accent)"
+        strokeOpacity={0.7}
+        strokeWidth={1.5}
+        vectorEffect="non-scaling-stroke"
       />
-    </div>
+    </svg>
   );
 }
 
@@ -127,10 +201,7 @@ export function PageLoader() {
 
   useEffect(() => {
     if (!done) return;
-    const timer = window.setTimeout(() => {
-      setVisible(false);
-      window.dispatchEvent(new Event("portfolio:ready"));
-    }, reduced ? 0 : 120);
+    const timer = window.setTimeout(() => setVisible(false), reduced ? 0 : 120);
     return () => window.clearTimeout(timer);
   }, [done, reduced]);
 
@@ -145,8 +216,12 @@ export function PageLoader() {
     };
   }, [visible]);
 
+  const announceReady = () => {
+    window.dispatchEvent(new Event("portfolio:ready"));
+  };
+
   return (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={announceReady}>
       {visible && (
         <motion.div
           className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-[var(--bg)]"
@@ -159,7 +234,7 @@ export function PageLoader() {
             opacity: 0,
             clipPath: "inset(0 0 100% 0)",
           }}
-          transition={{ duration: 0.75, ease: [0.76, 0, 0.24, 1] }}
+          transition={{ duration: reduced ? 0 : 0.75, ease: [0.76, 0, 0.24, 1] }}
           style={{ clipPath: "inset(0 0 0% 0)" }}
         >
           <motion.div
