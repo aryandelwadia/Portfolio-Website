@@ -1,4 +1,5 @@
 import type {
+  AboutPhase,
   CockpitStat,
   Experience,
   Profile,
@@ -14,14 +15,35 @@ export const profile: Profile = {
   headline:
     "Full-stack developer crafting reliable web apps with React, Node, TypeScript, and strong DSA fundamentals.",
   intro:
-    "I build full-stack web applications with clean interfaces, strong problem-solving, and a focus on code that stays readable and useful.",
+    "I ship end-to-end web apps with React, Next.js, Node, and TypeScript — pairing strong DSA fundamentals with clean UI and APIs that hold up in production.",
   bio: [
-    "I am a curious software developer who enjoys turning ideas into reliable, usable applications. My work sits around full-stack development, clean interfaces, and the discipline of learning by building.",
-    "Coding gives me a place where logic and creativity meet. I like breaking down complex problems, shaping them into simple flows, and improving the result until it feels fast, useful, and clear.",
-    "I sharpen fundamentals through DSA and apply them in real projects — from API design and data models to responsive UI and careful iteration.",
+    "I am a curious software developer who enjoys turning ideas into reliable, usable applications. My work sits around full-stack development, clean interfaces, and the discipline of learning by building — shipping small, then refining until the product feels intentional.",
+    "Coding gives me a place where logic and creativity meet. I like breaking down complex problems, shaping them into simple flows, and improving the result until it feels fast, useful, and clear for the people who actually use it.",
+    "I sharpen fundamentals through DSA and apply them in real projects — from API design and data models to responsive UI, careful iteration, and the quiet details that keep systems maintainable as they grow.",
+    "I care about readable code, thoughtful interfaces, and practical architecture. Whether I am wiring a feature end to end or polishing a flow, I aim for work that stays easy to extend and honest about what it does.",
     "Right now I am focused on growing as a developer, building stronger full-stack projects, and connecting with teams where I can contribute, learn, and keep raising the quality of my work.",
   ],
 };
+
+/** Stacked phase cards under About — industry delivery practice. */
+export const aboutPhases: AboutPhase[] = [
+  {
+    title: "Discovery & Scope",
+    body: "I start with clear requirements, constraints, and success metrics — aligning on user flows, edge cases, and technical risk before a single line of production code ships.",
+  },
+  {
+    title: "Architecture & Data",
+    body: "I design modular frontends and backend boundaries, define API contracts and data models early, and keep auth, validation, and error handling as first-class parts of the system.",
+  },
+  {
+    title: "Build & Verify",
+    body: "I implement in thin vertical slices with TypeScript, React/Next.js, and Node — covering critical paths with testing, reviews, and performance checks so releases stay predictable.",
+  },
+  {
+    title: "Ship & Iterate",
+    body: "I treat deployment as part of the product: observability, feedback loops, and incremental improvements so features stay reliable after launch, not just on demo day.",
+  },
+];
 
 export const socials: Social[] = [
   {
@@ -210,7 +232,7 @@ export const cockpitStats: CockpitStat[] = [
   { label: "Operating mode", value: "Learn / Build / Iterate" },
 ];
 
-/** Brand logos via Simple Icons CDN — clear official marks, color tuned for dark About. */
+/** Brand logos via Simple Icons CDN — colors tuned for dark surfaces. */
 export const techStack = [
   { name: "React", icon: "https://cdn.simpleicons.org/react/61DAFB", href: "https://react.dev" },
   { name: "Next.js", icon: "https://cdn.simpleicons.org/nextdotjs/ffffff", href: "https://nextjs.org" },
@@ -231,7 +253,7 @@ export const techStack = [
   { name: "Docker", icon: "https://cdn.simpleicons.org/docker/2496ED", href: "https://www.docker.com" },
   { name: "Git", icon: "https://cdn.simpleicons.org/git/F05032", href: "https://git-scm.com" },
   { name: "GitHub", icon: "https://cdn.simpleicons.org/github/ffffff", href: "https://github.com" },
-  { name: "VS Code", icon: "https://cdn.simpleicons.org/visualstudiocode/007ACC", href: "https://code.visualstudio.com" },
+  { name: "VS Code", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vscode/vscode-original.svg", href: "https://code.visualstudio.com" },
   { name: "Postman", icon: "https://cdn.simpleicons.org/postman/FF6C37", href: "https://www.postman.com" },
   { name: "Figma", icon: "https://cdn.simpleicons.org/figma/F24E1E", href: "https://www.figma.com" },
 ] as const;
@@ -257,4 +279,5 @@ export const siteConfig = {
   brand: "Aryan.dev",
   tagline: "MERN / Next.js / TypeScript / DSA",
   ogImage: "/images/projects/FreshEats.png",
+  email: "aryandelwadia@gmail.com",
 };

@@ -7,7 +7,7 @@ import { skillGroups, techCloud } from "@/constants/portfolio";
 import { cn } from "@/lib/cn";
 
 /**
- * Skills content for the pinned 100vh black stage.
+ * Skills content for the pinned stage.
  * Each `data-pin-item` enters one-by-one while the panel is sticky.
  */
 export function SkillsSection() {

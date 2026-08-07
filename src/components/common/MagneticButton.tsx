@@ -26,7 +26,7 @@ type MagneticShellProps = {
 };
 
 /** Shared magnetic pull used by View Projects and other CTAs */
-export function MagneticShell({ children, strength = 0.28, className }: MagneticShellProps) {
+export function MagneticShell({ children, strength = 0.62, className }: MagneticShellProps) {
   const { ref, onPointerMove, onPointerLeave } = useMagnetic(strength);
 
   return (

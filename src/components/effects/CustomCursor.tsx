@@ -3,24 +3,30 @@
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { shouldIgnoreCursorTarget } from "@/lib/cursor";
 import { cn } from "@/lib/cn";
 
-/**
- * How quickly the ring catches up to the mouse.
- * Lower = slower / more lag (e.g. 0.08). Higher = snappier (e.g. 0.25).
- * Typical range: 0.08 – 0.2
- */
-const RING_FOLLOW_SPEED = 0.1;
+const DOT_FOLLOW = 0.35;
+const COVER_FOLLOW = 0.16;
+const SIZE_FOLLOW = 0.2;
+const IDLE_SIZE = 16;
+
+function readRadius(el: HTMLElement) {
+  const style = getComputedStyle(el);
+  const radius = style.borderRadius;
+  return radius && radius !== "0px" ? radius : "9999px";
+}
 
 export function CustomCursor() {
   const reduced = useReducedMotion();
   const isFine = useMediaQuery("(pointer: fine)");
+  const rootRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
-  const ringRef = useRef<HTMLDivElement>(null);
+  const coverRef = useRef<HTMLDivElement>(null);
   const [label, setLabel] = useState("");
   const [pressed, setPressed] = useState(false);
   const [hovering, setHovering] = useState(false);
-  const [onDark, setOnDark] = useState(false);
+  const [morphing, setMorphing] = useState(false);
 
   useEffect(() => {
     if (reduced || !isFine) return;
@@ -28,59 +34,139 @@ export function CustomCursor() {
     let raf = 0;
     let mx = 0;
     let my = 0;
-    let rx = 0;
-    let ry = 0;
     let hasPos = false;
-    let hoveringInteractive = false;
-    let currentLabel = "";
-    let dark = false;
 
-    const readThemeUnderCursor = (x: number, y: number) => {
-      const el = document.elementFromPoint(x, y);
-      const themeNode = el?.closest<HTMLElement>("[data-theme]");
-      const nextDark = themeNode?.dataset.theme === "dark";
-      if (nextDark !== dark) {
-        dark = nextDark;
-        setOnDark(nextDark);
-        document.documentElement.dataset.surface = nextDark ? "dark" : "light";
+    let dx = 0;
+    let dy = 0;
+    let cx = 0;
+    let cy = 0;
+    let dw = IDLE_SIZE;
+    let dh = IDLE_SIZE;
+    let cw = IDLE_SIZE;
+    let ch = IDLE_SIZE;
+
+    let hoveringInteractive = false;
+    let isMorphing = false;
+    let currentLabel = "";
+    let activeEl: HTMLElement | null = null;
+    let activeRadius = "9999px";
+    let wiggleEl: HTMLElement | null = null;
+
+    const clearWiggle = () => {
+      if (wiggleEl) {
+        wiggleEl.classList.remove("cursor-wiggle");
+        wiggleEl = null;
       }
+    };
+
+    const triggerWiggle = (el: HTMLElement) => {
+      if (wiggleEl === el) return;
+      clearWiggle();
+      wiggleEl = el;
+      // restart animation
+      el.classList.remove("cursor-wiggle");
+      void el.offsetWidth;
+      el.classList.add("cursor-wiggle");
+    };
+
+    const resolveTarget = (eventTarget: EventTarget | null) => {
+      const el = (eventTarget as HTMLElement | null)?.closest<HTMLElement>(
+        "[data-cursor], a, button",
+      );
+      if (!el || shouldIgnoreCursorTarget(el)) return null;
+      return el;
     };
 
     const onMove = (event: MouseEvent) => {
       mx = event.clientX;
       my = event.clientY;
       if (!hasPos) {
-        rx = mx;
-        ry = my;
+        dx = cx = mx;
+        dy = cy = my;
         hasPos = true;
       }
-      if (dotRef.current) {
-        dotRef.current.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
-      }
 
-      readThemeUnderCursor(mx, my);
-
-      const target = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-cursor], a, button");
+      const target = resolveTarget(event.target);
       const nextHovering = Boolean(target);
       const nextLabel = target?.dataset.cursor || "";
+      const nextMorphing = Boolean(target);
+
       if (nextHovering !== hoveringInteractive) {
         hoveringInteractive = nextHovering;
         setHovering(nextHovering);
+      }
+      if (nextMorphing !== isMorphing) {
+        isMorphing = nextMorphing;
+        setMorphing(nextMorphing);
       }
       if (nextLabel !== currentLabel) {
         currentLabel = nextLabel;
         setLabel(nextLabel);
       }
+
+      if (target) {
+        activeEl = target;
+        activeRadius = readRadius(target);
+        triggerWiggle(target);
+      } else {
+        activeEl = null;
+        activeRadius = "9999px";
+        clearWiggle();
+      }
+    };
+
+    const onLeaveWindow = () => {
+      activeEl = null;
+      clearWiggle();
+      isMorphing = false;
+      setMorphing(false);
+      setHovering(false);
     };
 
     const tick = () => {
-      if (hasPos) {
-        rx += (mx - rx) * RING_FOLLOW_SPEED;
-        ry += (my - ry) * RING_FOLLOW_SPEED;
-        if (ringRef.current) {
-          ringRef.current.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+      let tx = mx;
+      let ty = my;
+      let tw = IDLE_SIZE;
+      let th = IDLE_SIZE;
+      let radius = "9999px";
+
+      if (activeEl) {
+        const rect = activeEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          tx = rect.left + rect.width / 2;
+          ty = rect.top + rect.height / 2;
+          tw = rect.width;
+          th = rect.height;
+          radius = activeRadius || readRadius(activeEl);
         }
       }
+
+      dx += (tx - dx) * (activeEl ? DOT_FOLLOW : 0.55);
+      dy += (ty - dy) * (activeEl ? DOT_FOLLOW : 0.55);
+      cx += (tx - cx) * (activeEl ? COVER_FOLLOW : COVER_FOLLOW);
+      cy += (ty - cy) * (activeEl ? COVER_FOLLOW : COVER_FOLLOW);
+
+      dw += (tw - dw) * SIZE_FOLLOW;
+      dh += (th - dh) * SIZE_FOLLOW;
+      cw += (tw - cw) * (SIZE_FOLLOW * 0.85);
+      ch += (th - ch) * (SIZE_FOLLOW * 0.85);
+
+      if (dotRef.current) {
+        const node = dotRef.current;
+        node.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+        node.style.width = `${dw}px`;
+        node.style.height = `${dh}px`;
+        node.style.borderRadius = radius;
+      }
+
+      if (coverRef.current) {
+        const node = coverRef.current;
+        node.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+        node.style.width = `${cw}px`;
+        node.style.height = `${ch}px`;
+        node.style.borderRadius = radius;
+      }
+
       raf = requestAnimationFrame(tick);
     };
 
@@ -90,44 +176,52 @@ export function CustomCursor() {
     window.addEventListener("mousemove", onMove, { passive: true });
     window.addEventListener("mousedown", onDown);
     window.addEventListener("mouseup", onUp);
+    window.addEventListener("mouseleave", onLeaveWindow);
     raf = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(raf);
+      clearWiggle();
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mousedown", onDown);
       window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("mouseleave", onLeaveWindow);
     };
   }, [reduced, isFine]);
 
   if (reduced || !isFine) return null;
 
+  const active = hovering || pressed;
+  const showLabel = Boolean(label) && active && !morphing;
+
   return (
-    <div className="pointer-events-none fixed inset-0 z-[100] hidden md:block" aria-hidden>
-      <div ref={dotRef} className="absolute left-0 top-0 will-change-transform">
-        <div
-          className={cn(
-            "size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full transition-[scale,background-color] duration-200 ease-out",
-            onDark ? "bg-white" : "bg-[var(--ink)]",
-            pressed && "scale-150",
-          )}
-        />
-      </div>
-      <div ref={ringRef} className="absolute left-0 top-0 will-change-transform">
-        <div
-          className={cn(
-            "flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full backdrop-blur-sm transition-[width,height,opacity,scale,background-color,border-color] duration-200 ease-out",
-            onDark
-              ? "border-white/40 bg-black/35 text-white"
-              : "border-[var(--ink)]/35 bg-white/40 text-[var(--ink)]",
-            hovering || pressed ? "size-16" : "size-9",
-            pressed && "scale-90 opacity-70",
-          )}
-        >
-          {label && (
-            <span className="text-[10px] font-medium uppercase tracking-[0.18em]">{label}</span>
-          )}
-        </div>
+    <div
+      ref={rootRef}
+      className="pointer-events-none fixed inset-0 z-[100] hidden mix-blend-difference md:block"
+      aria-hidden
+    >
+      <div
+        ref={dotRef}
+        className={cn(
+          "absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 bg-white will-change-transform",
+          pressed && "opacity-80",
+        )}
+        style={{ width: IDLE_SIZE, height: IDLE_SIZE, borderRadius: 9999 }}
+      />
+
+      <div
+        ref={coverRef}
+        className={cn(
+          "absolute left-0 top-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center bg-white will-change-transform",
+          pressed && "opacity-80",
+        )}
+        style={{ width: IDLE_SIZE, height: IDLE_SIZE, borderRadius: 9999 }}
+      >
+        {showLabel && (
+          <span className="max-w-[4.5rem] px-1.5 text-center text-[10px] font-medium uppercase leading-tight tracking-[0.16em] text-black">
+            {label}
+          </span>
+        )}
       </div>
     </div>
   );

@@ -7,7 +7,7 @@ import { socials } from "@/constants/portfolio";
 import { sendContactForm } from "@/lib/email";
 
 /**
- * Contact content for the pinned 100vh black stage.
+ * Contact content for the pinned stage.
  * Each `data-pin-item` enters one-by-one while the panel is sticky.
  */
 export function ContactSection() {

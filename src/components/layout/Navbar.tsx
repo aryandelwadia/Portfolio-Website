@@ -1,50 +1,84 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useLenis } from "lenis/react";
-import { Menu, X } from "lucide-react";
-import { MagneticButton, MagneticShell } from "@/components/common/MagneticButton";
-import { navLinks } from "@/constants/portfolio";
+import { MagneticShell } from "@/components/common/MagneticButton";
+import { CursorIgnore } from "@/components/effects/CursorIgnore";
+import { MarqueeTrack } from "@/components/ui/MarqueeTrack";
+import { SweepLink } from "@/components/ui/SweepLink";
+import { UnderlineMetaLink } from "@/components/ui/UnderlineMetaLink";
+import { navLinks, profile, siteConfig, socials } from "@/constants/portfolio";
 import { usePortfolioReady } from "@/hooks/usePortfolioReady";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { cn } from "@/lib/cn";
 
-/** Ignore tiny jitter; require a clearer direction change before toggling. */
-const SCROLL_DELTA = 8;
-/** Always keep the bar visible near the top of the page. */
-const TOP_REVEAL = 56;
+const istParts = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Kolkata",
+  hour: "numeric",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+});
 
-function navBandFor(id: string): HTMLElement | null {
-  const section = document.getElementById(id);
-  if (!section) return null;
-  // Prefer the full ThemeBand (includes pin runway) so sticky stages stay active
-  return section.closest<HTMLElement>(".theme-surface") ?? section;
+function formatIstClock(date: Date) {
+  const parts = istParts.formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? "00";
+  const hour = String(Number(get("hour")));
+  return `${hour}H:${get("minute")}M:${get("second")}S`;
+}
+
+function useIstClock() {
+  const [time, setTime] = useState(() => formatIstClock(new Date()));
+
+  useEffect(() => {
+    const tick = () => setTime(formatIstClock(new Date()));
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return time;
+}
+
+/** Two-line hamburger → X */
+function MenuIcon({ open }: { open: boolean }) {
+  return (
+    <span className="relative block size-[14px]" aria-hidden>
+      <span
+        className={cn(
+          "absolute left-0 block h-[1.5px] w-full origin-center bg-current transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          open ? "top-[6px] rotate-45" : "top-[3px] rotate-0",
+        )}
+      />
+      <span
+        className={cn(
+          "absolute left-0 block h-[1.5px] w-full origin-center bg-current transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          open ? "top-[6px] -rotate-45" : "top-[9px] rotate-0",
+        )}
+      />
+    </span>
+  );
 }
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
-  const [hidden, setHidden] = useState(false);
-  const [navHover, setNavHover] = useState(false);
+  const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const ready = usePortfolioReady();
   const reduced = useReducedMotion();
   const lenis = useLenis();
-  const [active, setActive] = useState("home");
-  const [surface, setSurface] = useState<"light" | "dark">("light");
-  /** Black chrome only over dark bands; hover flips to white. */
-  const dark = surface === "dark" && !navHover;
-  const lastY = useRef(0);
+  const [surface, setSurface] = useState<"light" | "dark">("dark");
+  const dark = surface === "dark";
+  const istTime = useIstClock();
+  const year = new Date().getFullYear();
 
   useEffect(() => {
-    const sectionIds = navLinks.map((link) => link.href.replace("#", ""));
-
     const syncFromBands = () => {
       const sampleY = 48;
       const bands = document.querySelectorAll<HTMLElement>(".theme-surface[data-theme]");
-      let nextSurface: "light" | "dark" = "light";
-      let current = sectionIds[0] ?? "home";
-      const focusY = window.innerHeight * 0.32;
+      let nextSurface: "light" | "dark" = "dark";
 
       for (const band of bands) {
         const rect = band.getBoundingClientRect();
@@ -53,17 +87,7 @@ export function Navbar() {
         }
       }
 
-      for (const id of sectionIds) {
-        const band = navBandFor(id);
-        if (!band) continue;
-        const rect = band.getBoundingClientRect();
-        if (rect.top <= focusY && rect.bottom > focusY) {
-          current = id;
-        }
-      }
-
       setSurface((prev) => (prev === nextSurface ? prev : nextSurface));
-      setActive((prev) => (prev === current ? prev : current));
       document.documentElement.dataset.surface = nextSurface;
     };
 
@@ -83,221 +107,287 @@ export function Navbar() {
   }, [lenis, reduced]);
 
   useEffect(() => {
-    lastY.current = window.scrollY;
-
-    const applyScroll = (y: number) => {
-      if (open) {
-        setHidden(false);
-        lastY.current = y;
-        return;
-      }
-
-      const delta = y - lastY.current;
-
-      if (y <= TOP_REVEAL) {
-        setHidden(false);
-      } else if (delta > SCROLL_DELTA) {
-        setHidden(true);
-      } else if (delta < -SCROLL_DELTA) {
-        setHidden(false);
-      }
-
-      lastY.current = y;
-    };
-
-    const onWindowScroll = () => applyScroll(window.scrollY);
-    const onLenisScroll = (instance: { scroll: number }) => applyScroll(instance.scroll);
-
-    window.addEventListener("scroll", onWindowScroll, { passive: true });
-    if (!reduced && lenis) {
-      lenis.on("scroll", onLenisScroll);
-    }
-
-    return () => {
-      window.removeEventListener("scroll", onWindowScroll);
-      lenis?.off("scroll", onLenisScroll);
-    };
-  }, [lenis, open, reduced]);
-
-  useEffect(() => {
-    if (hidden) setNavHover(false);
-  }, [hidden]);
-
-  useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
+    if (open) lenis?.stop();
+    else lenis?.start();
     return () => {
       document.body.style.overflow = "";
+      lenis?.start();
     };
+  }, [open, lenis]);
+
+  useEffect(() => {
+    if (!open) setHoveredNav(null);
   }, [open]);
+
+  const closeMenu = () => setOpen(false);
+
+  /** Circle expands from the centered MENU button, then content reveals. */
+  const expandDuration = reduced ? 0 : 0.9;
+  const contentDelay = reduced ? 0 : 0.75;
+  const easeOut = [0.22, 1, 0.36, 1] as const;
+
+  const hoveredLink = hoveredNav
+    ? navLinks.find((l) => l.href.replace("#", "") === hoveredNav)
+    : null;
+  const watermark = hoveredLink?.title.toUpperCase() ?? "";
 
   return (
     <>
-    {/* Preserve layout height now that the bar is fixed */}
-    <div className="h-[76px] shrink-0 md:h-[88px]" aria-hidden />
-    <motion.header
-      className={cn(
-        "fixed inset-x-0 top-0 z-40 flex justify-center px-3 pt-3 md:px-5 md:pt-4",
-        hidden && !open && "pointer-events-none",
-      )}
-      initial={false}
-      animate={{ y: hidden && !open ? "-120%" : 0 }}
-      transition={{
-        duration: reduced ? 0 : 0.35,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-    >
-      <AnimatePresence>
-        {ready && (
-          <motion.div
-            className="w-full max-w-6xl"
-            initial={{ opacity: 0, y: -28, scaleX: 0.28, borderRadius: 999 }}
-            animate={{ opacity: 1, y: 0, scaleX: 1, borderRadius: 28 }}
-            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <nav
-              onMouseEnter={() => setNavHover(true)}
-              onMouseLeave={() => setNavHover(false)}
-              className={cn(
-                "relative flex h-[64px] items-center justify-between gap-3 overflow-hidden rounded-[28px] px-3 backdrop-blur-xl transition-[background-color,border-color,box-shadow,color] duration-300 md:h-[72px] md:gap-4 md:px-5",
-                dark
-                  ? "border border-white/10 bg-[#141414]/92 shadow-[0_10px_40px_rgba(0,0,0,0.45)]"
-                  : "border border-black/[0.06] bg-white/95 shadow-[0_10px_40px_rgba(0,0,0,0.06)]",
-              )}
-            >
-              <Link
-                href="#home"
-                className="flex shrink-0 items-center"
-                onClick={() => setOpen(false)}
-                data-cursor="Home"
-                aria-label="Home"
-              >
-                <span
-                  className={cn(
-                    "grid size-9 place-items-center rounded-[10px] font-display text-[11px] font-bold tracking-tight transition-colors duration-300 md:size-10 md:text-xs",
-                    dark ? "bg-white !text-[#0a0a0a]" : "bg-[#0a0a0a] !text-white",
-                  )}
-                >
-                  AD
-                </span>
-              </Link>
-
-              <div className="hidden flex-1 items-center justify-center gap-0.5 md:flex lg:gap-1">
-                {navLinks.map((link) => {
-                  const id = link.href.replace("#", "");
-                  const isActive = active === id;
-                  return (
-                    <a
-                      key={link.href}
-                      href={link.href}
-                      data-cursor={link.title}
-                      className={cn(
-                        "relative rounded-full px-2.5 py-2 text-[11px] uppercase tracking-[0.14em] transition-colors duration-300 lg:px-3.5 lg:text-[12px] lg:tracking-[0.16em]",
-                        dark
-                          ? isActive
-                            ? "font-bold text-white"
-                            : "font-medium text-white/45 hover:text-white"
-                          : isActive
-                            ? "font-bold text-[#0a0a0a]"
-                            : "font-medium text-[#0a0a0a]/45 hover:text-[#0a0a0a]",
-                      )}
-                    >
-                      {link.title}
-                      {isActive && (
-                        <motion.span
-                          layoutId="nav-active"
-                          className={cn(
-                            "absolute inset-x-2 -bottom-0.5 h-px lg:inset-x-3",
-                            dark ? "bg-white" : "bg-[#0a0a0a]",
-                          )}
-                          transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                        />
-                      )}
-                    </a>
-                  );
-                })}
-              </div>
-
-              <div className="hidden shrink-0 items-center md:flex">
-                <MagneticButton
-                  href="#contact"
-                  label="Hire Me"
-                  variant="outline"
-                  showArrow={false}
-                  cursorLabel="Hire"
-                  className={cn(
-                    "px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.18em] lg:px-5",
-                    dark &&
-                      "border-white/85 text-white hover:bg-white hover:!text-[#0a0a0a]",
-                  )}
-                />
-              </div>
-
-              <MagneticShell>
-                <button
-                  aria-label="Toggle navigation menu"
-                  aria-expanded={open}
-                  className={cn(
-                    "relative z-50 grid size-10 place-items-center rounded-full border transition-all duration-300 active:scale-[0.98] md:hidden",
-                    dark
-                      ? "border-white/15 text-white"
-                      : "border-black/10 text-[#0a0a0a]",
-                  )}
-                  onClick={() => setOpen((value) => !value)}
-                  data-cursor="Menu"
-                >
-                  {open ? <X size={18} /> : <Menu size={18} />}
-                </button>
-              </MagneticShell>
-            </nav>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div className="h-[76px] shrink-0 md:h-[88px]" aria-hidden />
 
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            key="menu-overlay"
+            initial={{ clipPath: "circle(0% at 50% 3.75rem)" }}
+            animate={{ clipPath: "circle(160% at 50% 3.75rem)" }}
+            exit={{
+              clipPath: "circle(0% at 50% 3.75rem)",
+              transition: {
+                duration: expandDuration * 0.75,
+                ease: easeOut,
+                delay: reduced ? 0 : 0.12,
+              },
+            }}
+            transition={{ duration: expandDuration, ease: easeOut }}
             className={cn(
-              "fixed inset-0 z-40 flex flex-col items-center justify-center gap-6 md:hidden",
-              surface === "dark" ? "bg-[#0a0a0a]" : "bg-[#e9e9eb]",
+              "fixed inset-0 z-[35] overflow-hidden",
+              dark ? "bg-[#0a0a0a]" : "bg-[#e9e9eb]",
             )}
           >
-            {navLinks.map((link, index) => (
-              <motion.a
-                key={link.href}
-                href={link.href}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
-                onClick={() => setOpen(false)}
-                data-cursor={link.title}
+            {/* Giant marquee title — only while a link is hovered */}
+            <AnimatePresence>
+              {watermark && (
+                <motion.div
+                  key={watermark}
+                  aria-hidden
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.35, ease: easeOut }}
+                  className="pointer-events-none absolute inset-0 flex items-center overflow-hidden"
+                >
+                  <MarqueeTrack speed="fast" className="gap-[0.12em]">
+                    {Array.from({ length: 2 }).map((_, copy) => (
+                      <p
+                        key={copy}
+                        className={cn(
+                          "whitespace-nowrap pr-[0.12em] font-display text-[min(28vw,14rem)] font-bold leading-none tracking-[-0.06em]",
+                          dark ? "text-white/[0.06]" : "text-black/[0.06]",
+                        )}
+                      >
+                        {`${watermark} ${watermark} ${watermark} ${watermark}`}
+                      </p>
+                    ))}
+                  </MarqueeTrack>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <div className="relative mx-auto flex h-full max-w-6xl flex-col px-6 pb-8 pt-28 md:px-10 lg:px-12">
+              <div className="flex flex-1 flex-col justify-center lg:flex-row lg:items-center lg:justify-between lg:gap-16">
+                <CursorIgnore as="nav" className="flex flex-col gap-1 md:gap-1.5" aria-label="Primary">
+                  {navLinks.map((link, index) => (
+                    <motion.div
+                      key={link.href}
+                      initial={reduced ? false : { opacity: 0, y: 40 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{
+                        opacity: 0,
+                        y: 12,
+                        transition: { duration: 0.2, delay: 0 },
+                      }}
+                      transition={{
+                        delay: contentDelay + index * 0.07,
+                        duration: 0.7,
+                        ease: easeOut,
+                      }}
+                    >
+                      <SweepLink
+                        href={link.href}
+                        label={link.title}
+                        index={index + 1}
+                        onClick={closeMenu}
+                        onHoverChange={(hovered) =>
+                          setHoveredNav(hovered ? link.href.replace("#", "") : null)
+                        }
+                        className="text-[clamp(2.4rem,8vw,5.25rem)] leading-[0.95]"
+                        mutedClassName={dark ? "text-white/30" : "text-[#0a0a0a]/28"}
+                      />
+                    </motion.div>
+                  ))}
+                </CursorIgnore>
+
+                <CursorIgnore
+                  as="div"
+                  className="mt-12 flex flex-col gap-8 lg:mt-0 lg:max-w-xs lg:gap-10"
+                >
+                  <motion.aside
+                    initial={reduced ? false : { opacity: 0, y: 28 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{
+                      opacity: 0,
+                      transition: { duration: 0.2, delay: 0 },
+                    }}
+                    transition={{
+                      delay: contentDelay + 0.28,
+                      duration: 0.7,
+                      ease: easeOut,
+                    }}
+                    className="flex flex-col items-end gap-8 text-right lg:gap-10"
+                  >
+                    <div className="flex w-full flex-col items-end">
+                      <p
+                        className={cn(
+                          "font-mono text-[10px] font-medium uppercase tracking-[0.28em]",
+                          dark ? "text-white/35" : "text-[#0a0a0a]/35",
+                        )}
+                      >
+                        Say hello
+                      </p>
+                      <UnderlineMetaLink
+                        href={`mailto:${siteConfig.email}`}
+                        className={cn(
+                          "mt-3 font-display text-xl font-medium tracking-tight md:text-2xl",
+                          dark ? "text-white" : "text-[#0a0a0a]",
+                        )}
+                      >
+                        {siteConfig.email}
+                      </UnderlineMetaLink>
+                    </div>
+
+                    <div className="flex w-full flex-col items-end">
+                      <p
+                        className={cn(
+                          "font-mono text-[10px] font-medium uppercase tracking-[0.28em]",
+                          dark ? "text-white/35" : "text-[#0a0a0a]/35",
+                        )}
+                      >
+                        Connect
+                      </p>
+                      <div className="mt-3 flex flex-col items-end gap-2">
+                        {socials.map((social) => (
+                          <UnderlineMetaLink
+                            key={social.label}
+                            href={social.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={cn(
+                              "font-mono text-[11px] font-medium uppercase tracking-[0.18em]",
+                              dark ? "text-white/55" : "text-[#0a0a0a]/55",
+                            )}
+                          >
+                            {social.label}
+                          </UnderlineMetaLink>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex w-full flex-col items-end">
+                      <p
+                        className={cn(
+                          "font-mono text-[10px] font-medium uppercase tracking-[0.28em]",
+                          dark ? "text-white/35" : "text-[#0a0a0a]/35",
+                        )}
+                      >
+                        Based in
+                      </p>
+                      <p
+                        className={cn(
+                          "mt-3 font-mono text-[11px] uppercase tracking-[0.14em]",
+                          dark ? "text-white/70" : "text-[#0a0a0a]/70",
+                        )}
+                      >
+                        {profile.location}
+                      </p>
+                    </div>
+                  </motion.aside>
+                </CursorIgnore>
+              </div>
+
+              <motion.div
+                initial={reduced ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: contentDelay + 0.45, duration: 0.6 }}
                 className={cn(
-                  "font-display text-2xl font-semibold uppercase tracking-[0.12em]",
-                  surface === "dark" ? "text-white" : "text-[#0a0a0a]",
+                  "mt-auto flex items-center justify-between border-t pt-5 font-mono text-[10px] uppercase tracking-[0.16em]",
+                  dark ? "border-white/10 text-white/30" : "border-black/10 text-[#0a0a0a]/35",
                 )}
               >
-                {link.title}
-              </motion.a>
-            ))}
-            <MagneticButton
-              href="#contact"
-              label="Hire Me"
-              variant="outline"
-              showArrow={false}
-              cursorLabel="Hire"
-              className={cn(
-                "mt-2 px-6 py-3 text-xs font-bold uppercase tracking-[0.18em]",
-                surface === "dark" &&
-                  "border-white/85 text-white hover:bg-white hover:!text-[#0a0a0a]",
-              )}
-              onClick={() => setOpen(false)}
-            />
+                <span>
+                  © {year} {siteConfig.name}
+                </span>
+                <span className="flex gap-4">
+                  <span>Portfolio</span>
+                  <span>{siteConfig.brand}</span>
+                </span>
+              </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.header>
+
+      <motion.header
+        className="fixed inset-x-0 top-0 z-40 flex justify-center px-5 pt-3 mix-blend-difference md:px-8 md:pt-4"
+      >
+        <AnimatePresence>
+          {ready && (
+            <motion.div
+              className="w-full"
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <nav className="relative grid h-[64px] grid-cols-[1fr_auto_1fr] items-center bg-transparent text-white md:h-[72px]">
+                <Link
+                  href="#home"
+                  className="relative z-50 justify-self-start rounded-full px-3 py-2.5 md:px-4 md:py-3"
+                  onClick={closeMenu}
+                  data-cursor="Home"
+                  aria-label="Home"
+                >
+                  <span className="inline-flex items-end gap-1.5 font-mono text-lg font-medium leading-none tracking-tight md:text-xl">
+                    AD
+                    <span
+                      className="mb-[2px] inline-block size-[6px] shrink-0 bg-[var(--accent)] md:mb-[2.5px] md:size-[7px]"
+                      aria-hidden
+                    />
+                  </span>
+                </Link>
+
+                <MagneticShell className="relative z-50 justify-self-center" strength={0.7}>
+                  <button
+                    type="button"
+                    aria-label={open ? "Close menu" : "Open menu"}
+                    aria-expanded={open}
+                    className="inline-flex size-[4.75rem] items-center justify-center gap-2 rounded-full font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-white md:size-[5.25rem] md:text-[12px]"
+                    onClick={() => setOpen((value) => !value)}
+                    data-cursor={open ? "Close" : "Menu"}
+                  >
+                    <span>{open ? "Close" : "Menu"}</span>
+                    <MenuIcon open={open} />
+                  </button>
+                </MagneticShell>
+
+                <div
+                  className="relative z-50 justify-self-end"
+                  aria-live="polite"
+                  aria-label={`India Standard Time ${istTime}`}
+                >
+                  <p className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-white/90 tabular-nums md:text-[12px]">
+                    <span
+                      className="breathe size-1.5 shrink-0 rounded-full bg-[var(--accent)]"
+                      aria-hidden
+                    />
+                    <span>IST / {istTime}</span>
+                  </p>
+                </div>
+              </nav>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.header>
     </>
   );
 }

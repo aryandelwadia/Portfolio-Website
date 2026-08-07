@@ -45,6 +45,11 @@ export type CockpitStat = {
   value: string;
 };
 
+export type AboutPhase = {
+  title: string;
+  body: string;
+};
+
 export type Profile = {
   name: string;
   role: string;
