@@ -5,7 +5,13 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   experimental: {
-    optimizePackageImports: ["lucide-react", "motion"],
+    optimizePackageImports: [
+      "lucide-react",
+      "motion",
+      "gsap",
+      "@react-three/fiber",
+      "@react-three/drei",
+    ],
   },
 };
 

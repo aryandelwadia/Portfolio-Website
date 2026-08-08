@@ -303,7 +303,6 @@ function ProjectCaseStudy({ project }: { project: Project }) {
           fill
           className="object-cover object-top"
           sizes="90vw"
-          priority
         />
       </div>
 

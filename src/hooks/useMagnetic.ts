@@ -3,9 +3,12 @@
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
+const REST_EPSILON = 0.08;
+
 /**
  * Springy magnetic pull with a light jelly squash — matches the
  * wiggle/follow feel from the button hover reference recording.
+ * rAF only runs while the spring is settling (not forever at rest).
  */
 export function useMagnetic(strength = 0.62) {
   const ref = useRef<HTMLElement | null>(null);
@@ -13,11 +16,11 @@ export function useMagnetic(strength = 0.62) {
   const target = useRef({ x: 0, y: 0 });
   const current = useRef({ x: 0, y: 0, sx: 1, sy: 1 });
   const active = useRef(false);
+  const rafRef = useRef(0);
+  const startLoop = useRef(() => {});
 
   useEffect(() => {
     if (reduced) return;
-
-    let raf = 0;
 
     const tick = () => {
       const node = ref.current;
@@ -43,11 +46,35 @@ export function useMagnetic(strength = 0.62) {
         node.style.transform = `translate3d(${c.x}px, ${c.y}px, 0) scale(${c.sx}, ${c.sy})`;
       }
 
-      raf = requestAnimationFrame(tick);
+      const settled =
+        !active.current &&
+        Math.abs(c.x) < REST_EPSILON &&
+        Math.abs(c.y) < REST_EPSILON &&
+        Math.abs(c.sx - 1) < 0.002 &&
+        Math.abs(c.sy - 1) < 0.002;
+
+      if (settled) {
+        if (node) node.style.transform = "translate3d(0px, 0px, 0) scale(1, 1)";
+        c.x = 0;
+        c.y = 0;
+        c.sx = 1;
+        c.sy = 1;
+        rafRef.current = 0;
+        return;
+      }
+
+      rafRef.current = requestAnimationFrame(tick);
     };
 
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    startLoop.current = () => {
+      if (!rafRef.current) rafRef.current = requestAnimationFrame(tick);
+    };
+
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+      startLoop.current = () => {};
+    };
   }, [reduced]);
 
   const onPointerMove = (event: React.PointerEvent<HTMLElement>) => {
@@ -57,11 +84,13 @@ export function useMagnetic(strength = 0.62) {
     const x = event.clientX - rect.left - rect.width / 2;
     const y = event.clientY - rect.top - rect.height / 2;
     target.current = { x: x * strength, y: y * strength };
+    startLoop.current();
   };
 
   const onPointerLeave = () => {
     active.current = false;
     target.current = { x: 0, y: 0 };
+    startLoop.current();
   };
 
   return { ref, onPointerMove, onPointerLeave };

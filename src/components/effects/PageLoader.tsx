@@ -24,7 +24,9 @@ function useLoadProgress(enabled: boolean) {
       if (cancelled) return;
       current += (target - current) * 0.08;
       if (Math.abs(target - current) < 0.15) current = target;
-      setProgress(Math.min(100, Math.round(current)));
+      const next = Math.min(100, Math.round(current));
+      // Bail when the displayed percent is unchanged — avoids loader re-renders every frame
+      setProgress((prev) => (prev === next ? prev : next));
       if (current < 100 || target < 100) {
         raf = requestAnimationFrame(tick);
       } else {
