@@ -1,15 +1,9 @@
 "use client";
 
 import { FormEvent, useRef, useState } from "react";
-import { Send } from "lucide-react";
-import { MagneticButton, MagneticShell } from "@/components/common/MagneticButton";
-import { socials } from "@/constants/portfolio";
+import { siteConfig } from "@/constants/portfolio";
 import { sendContactForm } from "@/lib/email";
 
-/**
- * Contact content for the pinned 100vh black stage.
- * Each `data-pin-item` enters one-by-one while the panel is sticky.
- */
 export function ContactSection() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
@@ -36,117 +30,75 @@ export function ContactSection() {
   };
 
   return (
-    <section id="contact" className="scroll-mt-28 py-16 md:py-20">
-      <div className="mx-auto flex w-full max-w-6xl flex-col justify-center px-6">
-        <div className="grid gap-10 lg:grid-cols-[0.88fr_1.12fr] lg:items-start">
-          <div className="space-y-8">
-            <div data-pin-item>
-              <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.22em] text-[var(--muted-soft)]">
-                <span className="accent-dot" />
-                Contact
-              </div>
-              <h2 className="mt-4 max-w-3xl font-display text-3xl font-semibold leading-[1.05] tracking-tight text-[var(--ink)] md:text-5xl">
-                Close the tabs.
-                <br />
-                Open the conversation.
-              </h2>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--muted)]">
-                Reach out for internships, developer roles, project collaboration, or a focused
-                conversation about software.
-              </p>
-            </div>
-
-            <div data-pin-item className="flex flex-wrap gap-3">
-              {socials.map((social) => (
-                <MagneticButton
-                  key={social.label}
-                  href={social.href}
-                  label={social.label}
-                  variant="ghost"
-                  showArrow={false}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  cursorLabel={social.label}
-                  className="px-4 py-2 text-[var(--muted)] hover:text-[var(--ink)]"
-                  icon={
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={social.image}
-                      alt=""
-                      width={17}
-                      height={17}
-                      className="size-[17px] object-contain"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  }
-                />
-              ))}
-            </div>
-          </div>
-
+    <section
+      id="contact"
+      className="mx-auto flex min-h-[100vh] w-full max-w-7xl scroll-mt-28 flex-col justify-center px-6 py-16 md:py-20"
+    >
+      <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,40rem)_1fr] lg:gap-16 xl:grid-cols-[minmax(0,44rem)_1fr]">
+        <div className="order-2 lg:order-1">
           <form
             ref={form}
             onSubmit={onSubmit}
-            data-pin-item
-            className="paper-card rounded-2xl p-5 md:p-6"
+            className="rounded-[2rem] bg-white p-6 text-neutral-900 shadow-[0_24px_80px_rgba(0,0,0,0.35)] sm:p-8"
           >
-            <div className="grid gap-4">
+            <p className="font-display text-sm font-semibold tracking-tight">{siteConfig.brand}</p>
+            <h3 className="mt-6 font-display text-3xl font-semibold leading-[1.1] tracking-tight sm:text-4xl">
+              Have a project <span className="font-medium text-neutral-500">in mind?</span>
+            </h3>
+
+            <div className="mt-8 grid gap-4">
               <label className="grid gap-2">
-                <span className="text-xs font-medium uppercase tracking-[0.16em] text-[var(--muted-soft)]">
-                  Your name
-                </span>
+                <span className="text-xs font-medium text-neutral-500">Your name</span>
                 <input
                   name="user_name"
                   type="text"
-                  placeholder="Name"
-                  className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-[var(--ink)] outline-none transition placeholder:text-[var(--muted-soft)] focus:border-[var(--accent)]"
+                  className="rounded-2xl bg-neutral-100 px-4 py-3.5 text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:ring-2 focus:ring-neutral-900/10"
                 />
               </label>
               <label className="grid gap-2">
-                <span className="text-xs font-medium uppercase tracking-[0.16em] text-[var(--muted-soft)]">
-                  Email address
-                </span>
+                <span className="text-xs font-medium text-neutral-500">E-mail*</span>
                 <input
                   name="user_email"
                   type="email"
                   required
-                  placeholder="you@example.com"
-                  className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-[var(--ink)] outline-none transition placeholder:text-[var(--muted-soft)] focus:border-[var(--accent)]"
+                  className="rounded-2xl bg-neutral-100 px-4 py-3.5 text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:ring-2 focus:ring-neutral-900/10"
                 />
               </label>
               <label className="grid gap-2">
-                <span className="text-xs font-medium uppercase tracking-[0.16em] text-[var(--muted-soft)]">
-                  Message
-                </span>
+                <span className="text-xs font-medium text-neutral-500">Message*</span>
                 <textarea
                   name="user_message"
-                  rows={6}
+                  rows={5}
                   required
-                  placeholder="Share the context, role, project, or idea."
-                  className="resize-none rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-[var(--ink)] outline-none transition placeholder:text-[var(--muted-soft)] focus:border-[var(--accent)]"
+                  className="resize-none rounded-2xl bg-neutral-100 px-4 py-3.5 text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:ring-2 focus:ring-neutral-900/10"
                 />
               </label>
             </div>
-            <MagneticShell className="mt-5 block w-full">
-              <button
-                type="submit"
-                disabled={sending}
-                className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--ink)] px-6 py-3.5 text-sm font-medium text-[var(--bg)] transition-all duration-300 hover:bg-[var(--accent)] hover:!text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
-                data-cursor="Send"
-              >
-                {sending ? "Sending" : "Send Message"}
-                <Send
-                  size={16}
-                  className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                />
-              </button>
-            </MagneticShell>
+
+            <button
+              type="submit"
+              disabled={sending}
+              className="mt-6 inline-flex w-full items-center justify-center rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-medium text-white transition hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              data-cursor="Send"
+            >
+              {sending ? "Sending" : "Send Message"}
+            </button>
+
             <div className="mt-4 min-h-6 text-sm font-medium" aria-live="polite">
-              {success && <span className="text-[var(--accent)]">Message sent successfully.</span>}
+              {success && <span className="text-emerald-600">Message sent successfully.</span>}
               {error && <span className="text-red-600">{error}</span>}
             </div>
           </form>
+        </div>
+
+        <div className="order-1 lg:order-2">
+          <h2 className="font-display text-[clamp(4rem,14vw,9rem)] font-bold leading-[0.9] tracking-[-0.06em] text-[var(--ink)]">
+            Contact.
+          </h2>
+          <p className="mt-6 max-w-md text-base leading-relaxed text-[var(--muted)] md:text-lg">
+            Open to developer roles and collaboration. If you have an opening, a
+            project, or just want to talk software — write me.
+          </p>
         </div>
       </div>
     </section>

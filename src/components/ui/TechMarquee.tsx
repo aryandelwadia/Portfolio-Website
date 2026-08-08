@@ -2,22 +2,22 @@
 
 import { useState } from "react";
 import { techStack } from "@/constants/portfolio";
+import { MarqueeTrack } from "@/components/ui/MarqueeTrack";
 import { cn } from "@/lib/cn";
 
-const LOOP_COPIES = 4;
+const LOOP_COPIES = 2;
 
 /**
- * Infinite revolving tech strip with brand logos from Simple Icons CDN.
- * Content is repeated so the strip stays dense before the loop resets.
+ * Infinite revolving tech strip — reuses the menu modal marquee track.
  */
 export function TechMarquee({ className = "" }: { className?: string }) {
-  const items = Array.from({ length: LOOP_COPIES }, () => techStack).flat();
   const [paused, setPaused] = useState(false);
+  const sequence = techStack;
 
   return (
     <div
       aria-label="Tools"
-      className={cn("marquee overflow-hidden py-3 sm:py-5", className)}
+      className={cn("marquee relative overflow-hidden py-4 sm:py-6", className)}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -27,29 +27,46 @@ export function TechMarquee({ className = "" }: { className?: string }) {
         }
       }}
     >
-      <div className={cn("marquee-track gap-3 px-4 sm:gap-5 md:gap-6", paused && "is-paused")}>
-        {items.map((tech, index) => (
-          <a
-            key={`${tech.name}-${index}`}
-            href={tech.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/12 bg-white/[0.06] px-4 py-2 font-display text-xs font-semibold tracking-tight text-[var(--ink)] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-md transition hover:border-white/25 hover:bg-white/[0.1] hover:text-[var(--ink)] sm:gap-2.5 sm:px-5 sm:py-2.5 sm:text-sm md:px-6 md:py-3 md:text-base"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={tech.icon}
-              alt=""
-              width={20}
-              height={20}
-              className="size-4 object-contain sm:size-5"
-              loading="lazy"
-              decoding="async"
-            />
-            {tech.name}
-          </a>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-0 z-[1] w-16 bg-gradient-to-r from-black to-transparent sm:w-24"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-16 bg-gradient-to-l from-black to-transparent sm:w-24"
+      />
+
+      <MarqueeTrack
+        speed="fast"
+        paused={paused}
+        className="gap-3 px-4 sm:gap-4 md:gap-5"
+      >
+        {Array.from({ length: LOOP_COPIES }, (_, copy) => (
+          <div key={copy} className="flex items-center gap-3 sm:gap-4 md:gap-5">
+            {sequence.map((tech) => (
+              <a
+                key={`${tech.name}-${copy}`}
+                href={tech.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-2.5 rounded-full border border-[var(--border)] bg-[var(--panel)] px-4 py-2.5 font-display text-xs font-semibold tracking-tight text-[var(--ink)] transition hover:border-[var(--accent)]/40 hover:bg-[var(--bg-elevated)] sm:gap-3 sm:px-5 sm:py-3 sm:text-sm"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={tech.icon}
+                  alt=""
+                  width={20}
+                  height={20}
+                  className="size-4 object-contain sm:size-5"
+                  loading="lazy"
+                  decoding="async"
+                />
+                {tech.name}
+              </a>
+            ))}
+          </div>
         ))}
-      </div>
+      </MarqueeTrack>
     </div>
   );
 }

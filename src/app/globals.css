@@ -2,12 +2,31 @@
 @import "lenis/dist/lenis.css";
 
 :root {
+  color-scheme: dark;
+  --bg: #000000;
+  --bg-elevated: #141414;
+  --fg: #f4f4f5;
+  --muted: rgba(244, 244, 245, 0.62);
+  --muted-soft: rgba(244, 244, 245, 0.42);
+  --border: rgba(255, 255, 255, 0.12);
+  --accent: #3b82f6;
+  --accent-soft: #60a5fa;
+  --panel: #161616;
+  --ink: #f4f4f5;
+  --paper: #000000;
+  --cursor-dot: #f4f4f5;
+  --cursor-ring: rgba(244, 244, 245, 0.4);
+  --cursor-fill: rgba(10, 10, 10, 0.35);
+}
+
+/* Alternating full-bleed section themes (black ↔ white) */
+[data-theme="light"] {
   color-scheme: light;
   --bg: #e9e9eb;
   --bg-elevated: #ffffff;
   --fg: #0a0a0a;
   --muted: rgba(10, 10, 10, 0.55);
-  --muted-soft: rgba(10, 10, 10, 0.4);
+  --muted-soft: rgba(10, 10, 10, 0.42);
   --border: rgba(10, 10, 10, 0.1);
   --accent: #2563eb;
   --accent-soft: #3b82f6;
@@ -19,26 +38,9 @@
   --cursor-fill: rgba(255, 255, 255, 0.4);
 }
 
-/* Alternating full-bleed section themes (sample: white ↔ black) */
-[data-theme="light"] {
-  color-scheme: light;
-  --bg: #e9e9eb;
-  --bg-elevated: #ffffff;
-  --fg: #0a0a0a;
-  --muted: rgba(10, 10, 10, 0.55);
-  --muted-soft: rgba(10, 10, 10, 0.42);
-  --border: rgba(10, 10, 10, 0.1);
-  --panel: #f3f3f0;
-  --ink: #0a0a0a;
-  --paper: #e9e9eb;
-  --cursor-dot: #0a0a0a;
-  --cursor-ring: rgba(10, 10, 10, 0.35);
-  --cursor-fill: rgba(255, 255, 255, 0.4);
-}
-
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0a0a0a;
+  --bg: #000000;
   --bg-elevated: #141414;
   --fg: #f4f4f5;
   --muted: rgba(244, 244, 245, 0.62);
@@ -46,7 +48,7 @@
   --border: rgba(255, 255, 255, 0.12);
   --panel: #161616;
   --ink: #f4f4f5;
-  --paper: #0a0a0a;
+  --paper: #000000;
   --accent: #3b82f6;
   --accent-soft: #60a5fa;
   --cursor-dot: #f4f4f5;
@@ -115,6 +117,10 @@ button {
   font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
 }
 
+.font-mono {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 .editorial-rule {
   height: 1px;
   width: 100%;
@@ -142,6 +148,52 @@ button {
   background: var(--accent);
 }
 
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.breathe {
+  animation: breathe 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes loader-words {
+  0%,
+  12% {
+    transform: translateY(0%);
+  }
+  20%,
+  32% {
+    transform: translateY(-20%);
+  }
+  40%,
+  52% {
+    transform: translateY(-40%);
+  }
+  60%,
+  72% {
+    transform: translateY(-60%);
+  }
+  80%,
+  92%,
+  100% {
+    transform: translateY(-80%);
+  }
+}
+
+.loader-words-track {
+  animation: loader-words 7.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  will-change: transform;
+}
+
 @keyframes marquee {
   from {
     transform: translateX(0);
@@ -151,14 +203,71 @@ button {
   }
 }
 
+@keyframes marquee-reverse {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* One-shot jelly wiggle when the custom cursor snaps onto a button */
+@keyframes cursor-wiggle-transform {
+  0% {
+    scale: 1 1;
+  }
+  20% {
+    scale: 1.02 0.98;
+  }
+  40% {
+    scale: 0.985 1.02;
+  }
+  65% {
+    scale: 1.01 0.99;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+
+.cursor-wiggle {
+  animation: cursor-wiggle-transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center;
+}
+
 .marquee-track {
   display: flex;
   width: max-content;
   animation: marquee 120s linear infinite;
 }
 
+.marquee-track-fast {
+  display: flex;
+  width: max-content;
+  animation: marquee 28s linear infinite;
+}
+
+.marquee-track-reverse {
+  display: flex;
+  width: max-content;
+  animation: marquee-reverse 40s linear infinite;
+}
+
+.marquee-track-reverse-fast {
+  display: flex;
+  width: max-content;
+  animation: marquee-reverse 28s linear infinite;
+}
+
 .marquee:hover .marquee-track,
-.marquee-track.is-paused {
+.marquee:hover .marquee-track-fast,
+.marquee:hover .marquee-track-reverse,
+.marquee:hover .marquee-track-reverse-fast,
+.marquee-track.is-paused,
+.marquee-track-fast.is-paused,
+.marquee-track-reverse.is-paused,
+.marquee-track-reverse-fast.is-paused {
   animation-play-state: paused;
 }
 
@@ -185,6 +294,22 @@ button {
   }
 
   .marquee-track {
+    animation: none !important;
+  }
+
+  .marquee-track-fast {
+    animation: none !important;
+  }
+
+  .marquee-track-reverse {
+    animation: none !important;
+  }
+
+  .marquee-track-reverse-fast {
+    animation: none !important;
+  }
+
+  .loader-words-track {
     animation: none !important;
   }
 }

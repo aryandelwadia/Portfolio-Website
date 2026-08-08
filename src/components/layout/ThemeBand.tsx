@@ -24,8 +24,8 @@ const PIN_SCRUB = 1.2;
 /**
  * Full-bleed theme band.
  *
- * Dark + pin:
- * 1) Black stage sticks (CSS sticky; grows with content on small screens)
+ * Pin:
+ * 1) Stage sticks (CSS sticky; grows with content on small screens)
  * 2) data-pin-item pieces reveal one-by-one
  * 3) runway ends → whole stage scrolls away
  */
@@ -50,7 +50,7 @@ export function ThemeBand({
   const runwayRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const play = Boolean(pin && animate && !reduced && theme === "dark");
+  const play = Boolean(pin && animate && !reduced);
 
   useEffect(() => {
     const node = rootRef.current;

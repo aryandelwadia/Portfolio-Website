@@ -1,100 +1,172 @@
 "use client";
 
-import { useState } from "react";
-import { MagneticShell } from "@/components/common/MagneticButton";
-import { Badge } from "@/components/ui/badge";
-import { skillGroups, techCloud } from "@/constants/portfolio";
+import { useEffect, useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { skillGroups } from "@/constants/portfolio";
+import { CURSOR_IGNORE_ATTR } from "@/lib/cursor";
 import { cn } from "@/lib/cn";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+
+let registered = false;
+
+const INTRO =
+  "Fascinated by the world of technology, building and design.";
+
+type Panel =
+  | { kind: "intro" }
+  | { kind: "skill"; index: number; title: string; description: string; skills: string[] };
 
 /**
- * Skills content for the pinned 100vh black stage.
- * Each `data-pin-item` enters one-by-one while the panel is sticky.
+ * Skills — big title + full-bleed square strip.
+ * Strip scrubs horizontally (right → left), then the stage releases.
  */
 export function SkillsSection() {
-  const [active, setActive] = useState(skillGroups[0]?.title ?? "Languages");
-  const activeGroup = skillGroups.find((group) => group.title === active) ?? skillGroups[0];
+  const reduced = useReducedMotion();
+  const isDesktop = useMediaQuery("(min-width: 768px)");
+  const pinScroll = isDesktop && !reduced;
+
+  const runwayRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+
+  const panels: Panel[] = [
+    { kind: "intro" },
+    ...skillGroups.map((group, index) => ({
+      kind: "skill" as const,
+      index,
+      title: group.title,
+      description: group.description,
+      skills: group.skills,
+    })),
+  ];
+
+  useEffect(() => {
+    const runway = runwayRef.current;
+    const viewport = viewportRef.current;
+    const track = trackRef.current;
+    if (!runway || !viewport || !track || !pinScroll) return;
+
+    if (!registered) {
+      gsap.registerPlugin(ScrollTrigger);
+      registered = true;
+    }
+
+    const shift = () => Math.max(0, track.scrollWidth - viewport.clientWidth);
+
+    gsap.set(track, { x: 0 });
+
+    const tween = gsap.to(track, {
+      x: () => -shift(),
+      ease: "none",
+      scrollTrigger: {
+        trigger: runway,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: 0.8,
+        invalidateOnRefresh: true,
+      },
+    });
+
+    const refresh = () => ScrollTrigger.refresh();
+    requestAnimationFrame(refresh);
+    const t = window.setTimeout(refresh, 120);
+
+    return () => {
+      window.clearTimeout(t);
+      tween.scrollTrigger?.kill();
+      tween.kill();
+      gsap.set(track, { clearProps: "transform" });
+    };
+  }, [pinScroll]);
 
   return (
-    <section id="skills" className="scroll-mt-28 py-16 md:py-20">
-      <div className="mx-auto flex w-full max-w-6xl flex-col justify-center px-6">
-        <div data-pin-item>
-          <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.22em] text-[var(--muted-soft)]">
-            <span className="accent-dot" />
-            Skills
-          </div>
-          <h2 className="mt-4 max-w-3xl font-display text-3xl font-semibold leading-[1.05] tracking-tight text-[var(--ink)] md:text-5xl">
-            Clear builds,
-            <br />
-            shipped in focused passes.
-          </h2>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--muted)]">
-            Practical web development paired with problem-solving discipline — interfaces, data
-            flows, and systems that stay readable.
-          </p>
-        </div>
+    <section id="skills" className="relative scroll-mt-28 bg-[var(--bg)] text-[var(--ink)]">
+      <div
+        ref={runwayRef}
+        className="relative w-full"
+        style={pinScroll ? { height: "280vh" } : undefined}
+      >
+        <div
+          className={cn(
+            "flex w-full flex-col bg-[var(--bg)]",
+            pinScroll && "sticky top-0 h-[100svh] overflow-hidden",
+          )}
+        >
+          {/* Clear the fixed navbar */}
+          <div className="flex min-h-0 flex-1 flex-col pt-24 md:pt-28">
+            <header className="shrink-0 px-5 pb-6 sm:px-8 sm:pb-8 md:px-10 md:pb-10">
+              <h2 className="text-center font-display text-[clamp(3.25rem,12vw,8rem)] font-bold leading-none tracking-[-0.06em] text-[var(--ink)]">
+                Skills
+              </h2>
+            </header>
 
-        <div className="mt-14 grid gap-8 lg:grid-cols-[0.85fr_1.15fr]">
-          <div data-pin-item>
-            <div className="flex flex-wrap gap-2 lg:flex-col lg:gap-3">
-              {skillGroups.map((group) => (
-                <MagneticShell key={group.title} className="lg:w-full">
-                  <button
-                    type="button"
-                    onClick={() => setActive(group.title)}
-                    className={cn(
-                      "rounded-full border px-5 py-3 text-left text-sm font-medium transition-all duration-300 active:scale-[0.98] lg:w-full",
-                      active === group.title
-                        ? "border-[var(--accent)] bg-[var(--accent)] !text-white"
-                        : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--muted)] hover:border-[var(--ink)]/20 hover:text-[var(--ink)]",
-                    )}
-                    data-cursor={group.title}
-                  >
-                    <span className="flex items-center justify-between gap-3">
-                      {group.title}
-                      <span
-                        className={cn(
-                          "text-xs",
-                          active === group.title ? "text-white/70" : "text-[var(--muted-soft)]",
-                        )}
-                      >
-                        {group.skills.length}
-                      </span>
-                    </span>
-                  </button>
-                </MagneticShell>
-              ))}
-            </div>
-          </div>
-
-          <div data-pin-item>
-            <div className="paper-card rounded-[1.75rem] p-7 md:p-10">
-              <p className="text-xs font-medium uppercase tracking-[0.2em] text-[var(--muted-soft)]">
-                {activeGroup.title} stack
-              </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                {activeGroup.skills.map((skill) => (
-                  <Badge
-                    key={skill}
-                    className="px-4 py-2 text-sm text-[var(--ink)]"
-                    data-cursor={skill}
-                  >
-                    {skill}
-                  </Badge>
-                ))}
-              </div>
-              <div className="mt-10 border-t border-[var(--border)] pt-6">
-                <p className="text-xs font-medium uppercase tracking-[0.2em] text-[var(--muted-soft)]">
-                  Daily tools
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {techCloud.map((tool) => (
-                    <span
-                      key={tool}
-                      data-cursor={tool}
-                      className="rounded-full border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted)] transition hover:border-[var(--ink)]/20 hover:text-[var(--ink)]"
+            <div
+              className="flex min-h-0 flex-1 flex-col justify-end pb-[max(1.5rem,4vh)] md:justify-center md:pb-0"
+              {...{ [CURSOR_IGNORE_ATTR]: "" }}
+            >
+              {/*
+                Full-bleed strip. Each panel is square:
+                width ≈ 42vw so intro + ~1.5 skills show (like the reference).
+              */}
+              <div
+                ref={viewportRef}
+                className="w-full overflow-hidden border-y border-[var(--ink)]"
+              >
+                <div
+                  ref={trackRef}
+                  className={cn(
+                    "flex will-change-transform",
+                    !pinScroll && "flex-col md:flex-row",
+                  )}
+                >
+                  {panels.map((panel) => (
+                    <article
+                      key={panel.kind === "intro" ? "intro" : panel.title}
+                      className={cn(
+                        "flex shrink-0 flex-col justify-between border-r border-[var(--ink)] p-5 last:border-r-0 sm:p-6 md:p-7",
+                        // Square panels, reference scale — not a tiny centered cluster
+                        pinScroll
+                          ? "aspect-square w-[min(42vw,70vh)]"
+                          : "min-h-[16rem] w-full border-b md:aspect-square md:w-[min(42vw,70vh)] md:border-b-0",
+                      )}
                     >
-                      {tool}
-                    </span>
+                      {panel.kind === "intro" ? (
+                        <>
+                          <p className="max-w-[16rem] font-display text-[clamp(1.05rem,2vw,1.45rem)] font-semibold leading-[1.2] tracking-[-0.03em] text-[var(--ink)]">
+                            {INTRO}
+                          </p>
+                          <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--muted-soft)]">
+                            Scroll to explore
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-display text-[clamp(2.75rem,6vw,4.5rem)] font-bold leading-none tracking-[-0.05em] text-[var(--ink)]">
+                            {panel.index + 1}
+                          </span>
+                          <div>
+                            <h3 className="font-display text-[clamp(0.9rem,1.35vw,1.1rem)] font-bold uppercase leading-tight tracking-[0.04em] text-[var(--ink)]">
+                              {panel.title}
+                            </h3>
+                            <p className="mt-3 max-w-[18rem] text-sm leading-relaxed text-[var(--muted)]">
+                              {panel.description}
+                            </p>
+                            <ul className="mt-4 flex flex-wrap gap-1.5">
+                              {panel.skills.map((skill) => (
+                                <li
+                                  key={skill}
+                                  className="border border-[var(--ink)]/20 px-2 py-0.5 text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]"
+                                >
+                                  {skill}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </>
+                      )}
+                    </article>
                   ))}
                 </div>
               </div>

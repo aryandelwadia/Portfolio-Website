@@ -6,6 +6,7 @@ export type Social = {
 
 export type SkillGroup = {
   title: string;
+  description: string;
   skills: string[];
 };
 
@@ -34,15 +35,17 @@ export type Project = {
 };
 
 export type Experience = {
+  id: string;
   role: string;
   company: string;
   period: string;
   detail: string;
+  points: string[];
 };
 
-export type CockpitStat = {
-  label: string;
-  value: string;
+export type AboutPhase = {
+  title: string;
+  body: string;
 };
 
 export type Profile = {

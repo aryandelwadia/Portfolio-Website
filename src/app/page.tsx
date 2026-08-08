@@ -5,37 +5,41 @@ import { SkillsSection } from "@/sections/skills/SkillsSection";
 import { ExperienceSection } from "@/sections/experience/ExperienceSection";
 import { ContactSection } from "@/sections/contact/ContactSection";
 import { FooterSection } from "@/sections/footer/FooterSection";
+import { BuildMarquee } from "@/components/ui/BuildMarquee";
 import { ThemeBand } from "@/components/layout/ThemeBand";
 
 export default function Home() {
   return (
     <div className="relative">
-      <ThemeBand theme="light" animate={false}>
+      <ThemeBand theme="dark" animate={false}>
         <HeroSection />
       </ThemeBand>
 
-      {/* 100vh black sticks → items reveal one-by-one → then whole stage scrolls away */}
-      <ThemeBand theme="dark" pin>
+      <ThemeBand theme="dark">
         <AboutSection />
       </ThemeBand>
 
-      <ThemeBand theme="light">
+      <ThemeBand theme="dark">
         <ProjectsSection />
       </ThemeBand>
 
-      <ThemeBand theme="dark" pin>
+      <ThemeBand theme="light">
         <SkillsSection />
       </ThemeBand>
 
-      <ThemeBand theme="light">
+      <ThemeBand theme="dark">
         <ExperienceSection />
       </ThemeBand>
 
-      <ThemeBand theme="dark" pin>
+      <ThemeBand theme="dark" animate={false}>
+        <BuildMarquee />
+      </ThemeBand>
+
+      <ThemeBand theme="dark">
         <ContactSection />
       </ThemeBand>
 
-      <ThemeBand theme="light" animate={false}>
+      <ThemeBand theme="dark" animate={false}>
         <FooterSection />
       </ThemeBand>
     </div>
