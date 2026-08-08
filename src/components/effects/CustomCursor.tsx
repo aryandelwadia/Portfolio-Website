@@ -10,6 +10,8 @@ const DOT_FOLLOW = 0.35;
 const COVER_FOLLOW = 0.16;
 const SIZE_FOLLOW = 0.2;
 const IDLE_SIZE = 16;
+const SETTLE_PX = 0.15;
+const SETTLE_SIZE = 0.2;
 
 function readRadius(el: HTMLElement) {
   const style = getComputedStyle(el);
@@ -35,6 +37,7 @@ export function CustomCursor() {
     let mx = 0;
     let my = 0;
     let hasPos = false;
+    let needsTick = false;
 
     let dx = 0;
     let dy = 0;
@@ -63,10 +66,11 @@ export function CustomCursor() {
       if (wiggleEl === el) return;
       clearWiggle();
       wiggleEl = el;
-      // restart animation
       el.classList.remove("cursor-wiggle");
-      void el.offsetWidth;
-      el.classList.add("cursor-wiggle");
+      // Restart CSS animation without forced synchronous layout
+      requestAnimationFrame(() => {
+        if (wiggleEl === el) el.classList.add("cursor-wiggle");
+      });
     };
 
     const resolveTarget = (eventTarget: EventTarget | null) => {
@@ -75,6 +79,11 @@ export function CustomCursor() {
       );
       if (!el || shouldIgnoreCursorTarget(el)) return null;
       return el;
+    };
+
+    const ensureTick = () => {
+      needsTick = true;
+      if (!raf) raf = requestAnimationFrame(tick);
     };
 
     const onMove = (event: MouseEvent) => {
@@ -113,6 +122,8 @@ export function CustomCursor() {
         activeRadius = "9999px";
         clearWiggle();
       }
+
+      ensureTick();
     };
 
     const onLeaveWindow = () => {
@@ -121,9 +132,17 @@ export function CustomCursor() {
       isMorphing = false;
       setMorphing(false);
       setHovering(false);
+      ensureTick();
     };
 
     const tick = () => {
+      raf = 0;
+      if (!needsTick && !activeEl) {
+        // Nothing to chase — stay asleep until the next pointer event
+        return;
+      }
+      needsTick = false;
+
       let tx = mx;
       let ty = my;
       let tw = IDLE_SIZE;
@@ -137,14 +156,14 @@ export function CustomCursor() {
           ty = rect.top + rect.height / 2;
           tw = rect.width;
           th = rect.height;
-          radius = activeRadius || readRadius(activeEl);
+          radius = activeRadius;
         }
       }
 
       dx += (tx - dx) * (activeEl ? DOT_FOLLOW : 0.55);
       dy += (ty - dy) * (activeEl ? DOT_FOLLOW : 0.55);
-      cx += (tx - cx) * (activeEl ? COVER_FOLLOW : COVER_FOLLOW);
-      cy += (ty - cy) * (activeEl ? COVER_FOLLOW : COVER_FOLLOW);
+      cx += (tx - cx) * COVER_FOLLOW;
+      cy += (ty - cy) * COVER_FOLLOW;
 
       dw += (tw - dw) * SIZE_FOLLOW;
       dh += (th - dh) * SIZE_FOLLOW;
@@ -167,17 +186,36 @@ export function CustomCursor() {
         node.style.borderRadius = radius;
       }
 
-      raf = requestAnimationFrame(tick);
+      const settled =
+        !activeEl &&
+        Math.abs(tx - dx) < SETTLE_PX &&
+        Math.abs(ty - dy) < SETTLE_PX &&
+        Math.abs(tx - cx) < SETTLE_PX &&
+        Math.abs(ty - cy) < SETTLE_PX &&
+        Math.abs(tw - dw) < SETTLE_SIZE &&
+        Math.abs(th - dh) < SETTLE_SIZE &&
+        Math.abs(tw - cw) < SETTLE_SIZE &&
+        Math.abs(th - ch) < SETTLE_SIZE;
+
+      if (!settled || activeEl) {
+        needsTick = true;
+        raf = requestAnimationFrame(tick);
+      }
     };
 
     const onDown = () => setPressed(true);
     const onUp = () => setPressed(false);
 
+    // Keep morphing in sync while scrolling under a fixed cursor
+    const onScroll = () => {
+      if (activeEl) ensureTick();
+    };
+
     window.addEventListener("mousemove", onMove, { passive: true });
     window.addEventListener("mousedown", onDown);
     window.addEventListener("mouseup", onUp);
     window.addEventListener("mouseleave", onLeaveWindow);
-    raf = requestAnimationFrame(tick);
+    window.addEventListener("scroll", onScroll, { passive: true });
 
     return () => {
       cancelAnimationFrame(raf);
@@ -186,6 +224,7 @@ export function CustomCursor() {
       window.removeEventListener("mousedown", onDown);
       window.removeEventListener("mouseup", onUp);
       window.removeEventListener("mouseleave", onLeaveWindow);
+      window.removeEventListener("scroll", onScroll);
     };
   }, [reduced, isFine]);
 

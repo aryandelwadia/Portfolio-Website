@@ -1,12 +1,26 @@
+import dynamic from "next/dynamic";
 import { HeroSection } from "@/sections/hero/HeroSection";
 import { AboutSection } from "@/sections/about/AboutSection";
-import { ProjectsSection } from "@/sections/projects/ProjectsSection";
-import { SkillsSection } from "@/sections/skills/SkillsSection";
-import { ExperienceSection } from "@/sections/experience/ExperienceSection";
-import { ContactSection } from "@/sections/contact/ContactSection";
-import { FooterSection } from "@/sections/footer/FooterSection";
-import { BuildMarquee } from "@/components/ui/BuildMarquee";
 import { ThemeBand } from "@/components/layout/ThemeBand";
+
+const ProjectsSection = dynamic(() =>
+  import("@/sections/projects/ProjectsSection").then((m) => m.ProjectsSection),
+);
+const SkillsSection = dynamic(() =>
+  import("@/sections/skills/SkillsSection").then((m) => m.SkillsSection),
+);
+const ExperienceSection = dynamic(() =>
+  import("@/sections/experience/ExperienceSection").then((m) => m.ExperienceSection),
+);
+const ContactSection = dynamic(() =>
+  import("@/sections/contact/ContactSection").then((m) => m.ContactSection),
+);
+const FooterSection = dynamic(() =>
+  import("@/sections/footer/FooterSection").then((m) => m.FooterSection),
+);
+const BuildMarquee = dynamic(() =>
+  import("@/components/ui/BuildMarquee").then((m) => m.BuildMarquee),
+);
 
 export default function Home() {
   return (

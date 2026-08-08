@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 
 type MarqueeTrackProps = {
@@ -16,6 +17,7 @@ type MarqueeTrackProps = {
 
 /**
  * Shared infinite horizontal track used by the menu watermark and tech strip.
+ * CSS animation pauses automatically while the track is off-screen.
  */
 export function MarqueeTrack({
   children,
@@ -25,6 +27,24 @@ export function MarqueeTrack({
   className,
   paused = false,
 }: MarqueeTrackProps) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [offscreen, setOffscreen] = useState(false);
+
+  useEffect(() => {
+    const node = trackRef.current;
+    if (!node) return;
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        setOffscreen(!entry?.isIntersecting);
+      },
+      { rootMargin: "20% 0px", threshold: 0 },
+    );
+
+    io.observe(node);
+    return () => io.disconnect();
+  }, []);
+
   const trackClass =
     direction === "reverse"
       ? speed === "fast"
@@ -36,7 +56,13 @@ export function MarqueeTrack({
 
   return (
     <div
-      className={cn("flex w-max items-center", trackClass, paused && "is-paused", className)}
+      ref={trackRef}
+      className={cn(
+        "flex w-max items-center",
+        trackClass,
+        (paused || offscreen) && "is-paused",
+        className,
+      )}
       style={duration ? { animationDuration: `${duration}s` } : undefined}
     >
       {children}

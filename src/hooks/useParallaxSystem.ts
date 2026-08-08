@@ -61,12 +61,20 @@ export function useParallaxSystem() {
     };
   }, [reduced]);
 
-  // Keep ScrollTrigger in sync with Lenis smooth scroll
+  // Keep ScrollTrigger in sync with Lenis smooth scroll (once per frame max)
   useEffect(() => {
     if (reduced || !lenis) return;
-    const onScroll = () => ScrollTrigger.update();
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        ScrollTrigger.update();
+      });
+    };
     lenis.on("scroll", onScroll);
     return () => {
+      if (raf) cancelAnimationFrame(raf);
       lenis.off("scroll", onScroll);
     };
   }, [lenis, reduced]);
