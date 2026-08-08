@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
@@ -41,7 +41,7 @@ function EarthGlobe({ scrollProgress }: GlobeProps) {
     dayMap.colorSpace = THREE.SRGBColorSpace;
     cloudsMap.colorSpace = THREE.SRGBColorSpace;
     [dayMap, normalMap, specularMap, cloudsMap].forEach((map) => {
-      map.anisotropy = 8;
+      map.anisotropy = 4;
     });
   }, [dayMap, normalMap, specularMap, cloudsMap]);
 
@@ -142,6 +142,7 @@ export type AboutGlobeSceneProps = {
 export default function AboutGlobeScene({ sectionRef }: AboutGlobeSceneProps) {
   const reduced = useReducedMotion();
   const progress = useRef(0);
+  const [frameloop, setFrameloop] = useState<"always" | "never">("never");
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -167,11 +168,23 @@ export default function AboutGlobeScene({ sectionRef }: AboutGlobeSceneProps) {
       },
     });
 
-    return () => st.kill();
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        setFrameloop(entry?.isIntersecting ? "always" : "never");
+      },
+      { threshold: 0.02, rootMargin: "12% 0px" },
+    );
+    io.observe(section);
+
+    return () => {
+      st.kill();
+      io.disconnect();
+    };
   }, [sectionRef, reduced]);
 
   return (
     <Canvas
+      frameloop={frameloop}
       dpr={[1, 1.5]}
       camera={{ position: [0, 0, 7.2], fov: 35 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}

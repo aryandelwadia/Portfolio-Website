@@ -30,7 +30,7 @@ function formatIstClock(date: Date) {
   return `${hour}H:${get("minute")}M:${get("second")}S`;
 }
 
-function useIstClock() {
+function IstClock() {
   const [time, setTime] = useState(() => formatIstClock(new Date()));
 
   useEffect(() => {
@@ -40,7 +40,21 @@ function useIstClock() {
     return () => window.clearInterval(id);
   }, []);
 
-  return time;
+  return (
+    <div
+      className="relative z-50 justify-self-end"
+      aria-live="polite"
+      aria-label={`India Standard Time ${time}`}
+    >
+      <p className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-white/90 tabular-nums md:text-[12px]">
+        <span
+          className="breathe size-1.5 shrink-0 rounded-full bg-[var(--accent)]"
+          aria-hidden
+        />
+        <span>IST / {time}</span>
+      </p>
+    </div>
+  );
 }
 
 /** Two-line hamburger → X */
@@ -71,13 +85,18 @@ export function Navbar() {
   const lenis = useLenis();
   const [surface, setSurface] = useState<"light" | "dark">("dark");
   const dark = surface === "dark";
-  const istTime = useIstClock();
   const year = new Date().getFullYear();
 
   useEffect(() => {
+    let bands: NodeListOf<HTMLElement> | null = null;
+    let raf = 0;
+    let scheduled = false;
+
     const syncFromBands = () => {
+      scheduled = false;
+      raf = 0;
+      bands ??= document.querySelectorAll<HTMLElement>(".theme-surface[data-theme]");
       const sampleY = 48;
-      const bands = document.querySelectorAll<HTMLElement>(".theme-surface[data-theme]");
       let nextSurface: "light" | "dark" = "dark";
 
       for (const band of bands) {
@@ -91,18 +110,32 @@ export function Navbar() {
       document.documentElement.dataset.surface = nextSurface;
     };
 
-    syncFromBands();
-    window.addEventListener("scroll", syncFromBands, { passive: true });
-    window.addEventListener("resize", syncFromBands);
+    const schedule = () => {
+      if (scheduled) return;
+      scheduled = true;
+      raf = requestAnimationFrame(syncFromBands);
+    };
 
+    const invalidateBands = () => {
+      bands = null;
+      schedule();
+    };
+
+    syncFromBands();
+    window.addEventListener("resize", invalidateBands);
+
+    // Prefer Lenis when active; otherwise native scroll. One listener path only.
     if (!reduced && lenis) {
-      lenis.on("scroll", syncFromBands);
+      lenis.on("scroll", schedule);
+    } else {
+      window.addEventListener("scroll", schedule, { passive: true });
     }
 
     return () => {
-      window.removeEventListener("scroll", syncFromBands);
-      window.removeEventListener("resize", syncFromBands);
-      lenis?.off("scroll", syncFromBands);
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("resize", invalidateBands);
+      window.removeEventListener("scroll", schedule);
+      lenis?.off("scroll", schedule);
     };
   }, [lenis, reduced]);
 
@@ -370,19 +403,7 @@ export function Navbar() {
                   </button>
                 </MagneticShell>
 
-                <div
-                  className="relative z-50 justify-self-end"
-                  aria-live="polite"
-                  aria-label={`India Standard Time ${istTime}`}
-                >
-                  <p className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-white/90 tabular-nums md:text-[12px]">
-                    <span
-                      className="breathe size-1.5 shrink-0 rounded-full bg-[var(--accent)]"
-                      aria-hidden
-                    />
-                    <span>IST / {istTime}</span>
-                  </p>
-                </div>
+                <IstClock />
               </nav>
             </motion.div>
           )}
