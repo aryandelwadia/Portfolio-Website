@@ -1,35 +1,43 @@
 "use client";
 
+import { useRef } from "react";
 import { aboutPhases, profile } from "@/constants/portfolio";
 import { ScrollBrightenText } from "@/components/animations/ScrollBrightenText";
+import { AboutGlobe } from "@/components/three/AboutGlobe";
 import { TechMarquee } from "@/components/ui/TechMarquee";
 import { cn } from "@/lib/cn";
 
 /**
- * About — giant title, scroll-brighten intro, sticky stacked phase cards, tech strip.
- * Cards inset from top / left / right; stacked flush (no bottom gap) until the last card.
+ * About — black stage, scroll-brighten intro, sticky phase cards, scroll-driven globe behind.
  */
 export function AboutSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+
   return (
     <section
+      ref={sectionRef}
       id="about"
-      className="relative scroll-mt-28 overflow-x-clip bg-black pt-24 pb-6 sm:pt-28 sm:pb-8 md:pt-32 lg:pt-36 lg:pb-10"
+      className="relative scroll-mt-28 overflow-x-clip bg-black pb-6 sm:pb-8 lg:pb-10"
     >
-      <div className="relative mx-auto max-w-[90rem] px-4 sm:px-6 md:px-10 lg:px-14">
-        <div className="space-y-8 sm:space-y-10 md:space-y-12">
-          <h2 className="font-display text-[clamp(1.75rem,4.5vw,2.75rem)] font-semibold leading-none tracking-[-0.04em] text-[var(--ink)]">
-            About
-          </h2>
+      <div className="relative z-10 flex min-h-[100svh] flex-col justify-center px-4 py-24 sm:px-6 sm:py-28 md:px-10 lg:px-14 lg:py-32">
+        <AboutGlobe sectionRef={sectionRef} />
 
-          <ScrollBrightenText
-            text={profile.intro}
-            highlight="end-to-end web apps"
-            className="w-full max-w-none text-[clamp(2.4rem,5.8vw,4.75rem)] font-display font-semibold leading-[1.1] tracking-[-0.035em]"
-          />
+        <div className="relative z-10 mx-auto w-full max-w-[90rem]">
+          <div className="space-y-8 sm:space-y-10 md:space-y-12">
+            <h2 className="font-display text-[clamp(1.75rem,4.5vw,2.75rem)] font-semibold leading-none tracking-[-0.04em] text-[var(--ink)]">
+              About
+            </h2>
+
+            <ScrollBrightenText
+              text={profile.intro}
+              highlight="end-to-end web apps"
+              className="w-full max-w-none text-[clamp(2.4rem,5.8vw,4.75rem)] font-display font-semibold leading-[1.1] tracking-[-0.035em]"
+            />
+          </div>
         </div>
       </div>
 
-      <div className="relative mt-20 px-4 sm:mt-24 sm:px-6 md:mt-28 md:px-10 lg:mt-32 lg:px-14">
+      <div className="relative z-10 mt-8 px-4 sm:mt-12 sm:px-6 md:mt-16 md:px-10 lg:px-14">
         {aboutPhases.map((phase, index) => {
           const blue = index % 2 === 1;
           const isLast = index === aboutPhases.length - 1;
@@ -100,7 +108,7 @@ export function AboutSection() {
         })}
       </div>
 
-      <div className="relative mt-8 sm:mt-10 md:mt-12">
+      <div className="relative z-10 mt-8 sm:mt-10 md:mt-12">
         <TechMarquee />
       </div>
     </section>

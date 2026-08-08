@@ -22,7 +22,7 @@ export default function Home() {
         <ProjectsSection />
       </ThemeBand>
 
-      <ThemeBand theme="light" pin>
+      <ThemeBand theme="light">
         <SkillsSection />
       </ThemeBand>
 

@@ -1,234 +1,346 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef } from "react";
-import { Code2 } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ArrowLeft, Code2 } from "lucide-react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ScrollBrightenText } from "@/components/animations/ScrollBrightenText";
+import { useLenis } from "lenis/react";
+import { motion } from "motion/react";
 import { MagneticButton, MagneticShell } from "@/components/common/MagneticButton";
 import { Badge } from "@/components/ui/badge";
-import { Modal, ModalContent, ModalTrigger } from "@/components/ui/modal";
+import { KeywordMarquee } from "@/components/ui/KeywordMarquee";
 import { projects } from "@/constants/portfolio";
 import type { Project } from "@/types/portfolio";
 import { cn } from "@/lib/cn";
+import { CURSOR_IGNORE_ATTR } from "@/lib/cursor";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
-let registered = false;
+const KEYWORD_LIMIT = 5;
+const PANEL_COUNT = 5;
 
-const PROJECTS_INTRO =
-  "Selected full-stack systems shaped like real products — clear architecture, usable flows, and code built to ship.";
+function highlightStack(stack: string[]) {
+  return stack.slice(0, KEYWORD_LIMIT);
+}
 
-function ProjectCard({
+function ProjectRevealOverlay({
   project,
-  index,
-  layered,
+  reduced,
+  onClosed,
 }: {
   project: Project;
-  index: number;
-  /** Absolute layers for horizontal scrub; otherwise stacked in document flow. */
-  layered: boolean;
+  reduced: boolean;
+  onClosed: () => void;
 }) {
-  const blue = index % 2 === 1;
-  const phaseLabel = String(index + 1).padStart(2, "0");
+  const lenis = useLenis();
+  const panelsRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const wipeLayerRef = useRef<HTMLDivElement>(null);
+  const modalShellRef = useRef<HTMLDivElement>(null);
+  const modalContentRef = useRef<HTMLDivElement>(null);
+  const timelineRef = useRef<gsap.core.Timeline | null>(null);
+  const closingRef = useRef(false);
+  const interactiveRef = useRef(reduced);
+  const onClosedRef = useRef(onClosed);
+  const [mounted, setMounted] = useState(false);
 
-  return (
-    <Modal>
-      <article
-        data-project-card
-        className={cn(
-          "flex flex-col justify-between overflow-hidden rounded-[1.35rem] px-7 py-10 sm:rounded-[1.75rem] sm:px-12 sm:py-12 md:px-16 md:py-14 lg:px-20 lg:py-16",
-          layered
-            ? "absolute inset-0 will-change-transform"
-            : "relative mb-6 min-h-[min(78vh,46rem)] last:mb-0",
-          blue ? "bg-[var(--accent)] text-white" : "bg-[#121212] text-[#f4f4f5]",
-        )}
-        style={{ zIndex: index + 1 }}
+  useEffect(() => {
+    onClosedRef.current = onClosed;
+  }, [onClosed]);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    lenis?.stop();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      lenis?.start();
+      timelineRef.current?.kill();
+    };
+  }, [lenis]);
+
+  const getPanels = () =>
+    panelsRef.current ? Array.from(panelsRef.current.querySelectorAll<HTMLElement>("[data-panel]")) : [];
+
+  useLayoutEffect(() => {
+    if (!mounted) return;
+
+    const modalShell = modalShellRef.current;
+    const modalContent = modalContentRef.current;
+
+    if (reduced) {
+      interactiveRef.current = true;
+      gsap.set(modalShell, { autoAlpha: 1, pointerEvents: "auto" });
+      gsap.set(modalContent, { autoAlpha: 1, y: 0 });
+      return;
+    }
+
+    const panels = getPanels();
+    const title = titleRef.current;
+    const wipeLayer = wipeLayerRef.current;
+    if (!panels.length || !title || !wipeLayer || !modalShell || !modalContent) return;
+
+    timelineRef.current?.kill();
+    closingRef.current = false;
+    interactiveRef.current = false;
+
+    // Same wipe as the first working version: scaleY from top, then out from bottom.
+    gsap.set(wipeLayer, { autoAlpha: 1 });
+    gsap.set(panels, { scaleY: 0, transformOrigin: "50% 0%" });
+    gsap.set(title, { autoAlpha: 0, y: 28 });
+    gsap.set(modalShell, { autoAlpha: 0, pointerEvents: "none" });
+    gsap.set(modalContent, { autoAlpha: 0, y: 28 });
+
+    const tl = gsap.timeline({
+      defaults: { ease: "power3.inOut" },
+      onComplete: () => {
+        interactiveRef.current = true;
+        timelineRef.current = null;
+      },
+    });
+    timelineRef.current = tl;
+
+    tl.to(panels, {
+      scaleY: 1,
+      duration: 0.55,
+      stagger: 0.1,
+    })
+      .to(title, {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.55,
+        ease: "power3.out",
+      })
+      .to({}, { duration: 0.5 })
+      .to(title, {
+        autoAlpha: 0,
+        y: -18,
+        duration: 0.35,
+        ease: "power2.in",
+      })
+      .set(modalShell, { autoAlpha: 1 })
+      .set(panels, { transformOrigin: "50% 100%" })
+      .to(panels, {
+        scaleY: 0,
+        duration: 0.5,
+        stagger: 0.08,
+      })
+      .set(wipeLayer, { autoAlpha: 0 })
+      .set(modalShell, { pointerEvents: "auto" })
+      .to(modalContent, {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.55,
+        ease: "power3.out",
+      });
+
+    return () => {
+      tl.kill();
+      if (timelineRef.current === tl) timelineRef.current = null;
+    };
+  }, [mounted, reduced, project.title]);
+
+  const playClose = () => {
+    if (closingRef.current || !interactiveRef.current) return;
+    closingRef.current = true;
+    interactiveRef.current = false;
+
+    if (reduced) {
+      onClosedRef.current();
+      return;
+    }
+
+    timelineRef.current?.kill();
+
+    const panels = getPanels();
+    const title = titleRef.current;
+    const wipeLayer = wipeLayerRef.current;
+    const modalShell = modalShellRef.current;
+    const modalContent = modalContentRef.current;
+    if (!panels.length || !title || !wipeLayer || !modalShell || !modalContent) {
+      onClosedRef.current();
+      return;
+    }
+
+    gsap.set(wipeLayer, { autoAlpha: 1 });
+    gsap.set(panels, { scaleY: 0, transformOrigin: "50% 0%" });
+    gsap.set(title, { autoAlpha: 0, y: 28 });
+    gsap.set(modalShell, { pointerEvents: "none" });
+
+    const tl = gsap.timeline({
+      defaults: { ease: "power3.inOut" },
+      onComplete: () => {
+        timelineRef.current = null;
+        onClosedRef.current();
+      },
+    });
+    timelineRef.current = tl;
+
+    tl.to(modalContent, {
+      autoAlpha: 0,
+      y: 20,
+      duration: 0.3,
+      ease: "power2.in",
+    })
+      .to(
+        panels,
+        {
+          scaleY: 1,
+          duration: 0.55,
+          stagger: 0.1,
+        },
+        "-=0.05",
+      )
+      .set(modalShell, { autoAlpha: 0 })
+      .to(
+        title,
+        {
+          autoAlpha: 1,
+          y: 0,
+          duration: 0.45,
+          ease: "power3.out",
+        },
+        "-=0.12",
+      )
+      .to({}, { duration: 0.4 })
+      .to(title, {
+        autoAlpha: 0,
+        y: -18,
+        duration: 0.3,
+        ease: "power2.in",
+      })
+      .set(panels, { transformOrigin: "50% 100%" })
+      .to(panels, {
+        scaleY: 0,
+        duration: 0.5,
+        stagger: 0.08,
+      });
+  };
+
+  const playCloseRef = useRef(playClose);
+  playCloseRef.current = playClose;
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") playCloseRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  if (!mounted) return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[90]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${project.title} project details`}
+    >
+      <div
+        ref={modalShellRef}
+        className="absolute inset-0 z-10 overflow-y-auto overscroll-contain bg-black"
+        data-lenis-prevent
       >
-        <div className="flex items-start justify-between gap-4">
-          <span
-            className={cn(
-              "inline-flex rounded-full border px-3 py-1 text-[10px] font-medium uppercase tracking-[0.22em] sm:text-[11px]",
-              blue ? "border-white/35 text-white/85" : "border-white/20 text-white/70",
-            )}
-          >
-            Project /{phaseLabel}
-          </span>
-          <span
-            className={cn(
-              "mt-1 size-2.5 shrink-0 rounded-full sm:size-3",
-              blue ? "bg-white" : "bg-[var(--accent)]",
-            )}
-            aria-hidden
-          />
-        </div>
-
-        <div className="mt-8 grid min-h-0 flex-1 gap-8 lg:mt-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-end lg:gap-12">
-          <div className="max-w-3xl overflow-auto">
-            <p
-              className={cn(
-                "text-xs font-medium uppercase tracking-[0.2em]",
-                blue ? "text-black/75" : "text-[var(--accent-soft)]",
-              )}
+        <div
+          ref={modalContentRef}
+          className="mx-auto min-h-full w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-10 md:px-10 md:py-14"
+        >
+          <MagneticShell>
+            <button
+              type="button"
+              onClick={playClose}
+              className="mb-8 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-2.5 text-sm font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+              data-cursor="Back"
             >
-              {project.type}
-            </p>
-            <h3
-              className={cn(
-                "mt-3 font-display text-[clamp(2.2rem,6vw,4.75rem)] font-semibold leading-[0.95] tracking-[-0.04em]",
-                blue ? "text-black" : "text-[var(--accent-soft)]",
-              )}
+              <ArrowLeft size={16} />
+              Back
+            </button>
+          </MagneticShell>
+
+          <ProjectCaseStudy project={project} />
+        </div>
+      </div>
+
+      {!reduced && (
+        <div ref={wipeLayerRef} className="pointer-events-none absolute inset-0 z-20" aria-hidden>
+          <div ref={panelsRef} className="absolute inset-0 flex">
+            {Array.from({ length: PANEL_COUNT }, (_, index) => (
+              <div
+                key={index}
+                data-panel
+                className="h-full flex-1 origin-top bg-[#1c1c1c] will-change-transform"
+                style={{ transform: "scaleY(0)" }}
+              />
+            ))}
+          </div>
+          <div className="absolute inset-0 z-10 grid place-items-center px-6">
+            <h2
+              ref={titleRef}
+              className="font-display text-[clamp(2.75rem,10vw,7rem)] font-semibold leading-none tracking-[-0.05em] text-white"
             >
               {project.title}
-            </h3>
-            <p
-              className={cn(
-                "mt-5 max-w-xl text-base leading-relaxed sm:mt-6 sm:text-lg md:text-xl md:leading-8",
-                blue ? "text-white/80" : "text-white/55",
-              )}
-            >
-              {project.summary}
-            </p>
-
-            <ul className="mt-6 space-y-2.5">
-              {project.points.map((point) => (
-                <li
-                  key={point}
-                  className={cn(
-                    "flex gap-3 text-sm leading-6 sm:text-base",
-                    blue ? "text-white/90" : "text-[#f4f4f5]",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "mt-2 size-1.5 shrink-0 rounded-full",
-                      blue ? "bg-white" : "bg-[var(--accent)]",
-                    )}
-                    aria-hidden
-                  />
-                  {point}
-                </li>
-              ))}
-            </ul>
-
-            <div className="mt-6 flex flex-wrap gap-2">
-              {project.stack.map((item) => (
-                <span
-                  key={item}
-                  className={cn(
-                    "rounded-full border px-3 py-1 text-xs font-medium tracking-wide",
-                    blue
-                      ? "border-white/30 bg-white/10 text-white"
-                      : "border-[var(--border)] bg-[var(--panel)] text-[var(--muted)]",
-                  )}
-                >
-                  {item}
-                </span>
-              ))}
-            </div>
-
-            <div className="mt-8 flex flex-wrap gap-3">
-              <MagneticButton
-                href={project.href}
-                label="Source"
-                target="_blank"
-                rel="noopener noreferrer"
-                icon={<Code2 size={16} />}
-                cursorLabel="GitHub"
-                className={cn(
-                  "px-4 py-2.5",
-                  blue &&
-                    "!bg-white !text-[#2563eb] hover:!bg-white/90 hover:!text-[#1d4ed8]",
-                )}
-              />
-              <MagneticShell>
-                <ModalTrigger asChild>
-                  <button
-                    type="button"
-                    className={cn(
-                      "group inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-sm font-medium transition-all duration-300 active:scale-[0.98]",
-                      blue
-                        ? "border-white/40 bg-transparent text-white hover:bg-white/10"
-                        : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--ink)] hover:border-[var(--ink)]/30",
-                    )}
-                    data-cursor="Open"
-                  >
-                    Case study
-                  </button>
-                </ModalTrigger>
-              </MagneticShell>
-            </div>
-          </div>
-
-          <div
-            className={cn(
-              "relative overflow-hidden rounded-2xl border",
-              blue ? "border-white/20" : "border-[var(--border)]",
-            )}
-          >
-            <div className="relative aspect-[16/11]">
-              <Image
-                src={project.image}
-                alt={`${project.title} preview`}
-                fill
-                className="object-cover object-top"
-                sizes="(min-width: 1024px) 40vw, 100vw"
-              />
-            </div>
+            </h2>
           </div>
         </div>
-
-        <div
-          className={cn("mt-10 h-px w-full sm:mt-12", blue ? "bg-white/25" : "bg-white/12")}
-          aria-hidden
-        />
-      </article>
-
-      <ModalContent title={project.title}>
-        <ProjectCaseStudy project={project} />
-      </ModalContent>
-    </Modal>
+      )}
+    </div>,
+    document.body,
   );
 }
 
 function ProjectCaseStudy({ project }: { project: Project }) {
   return (
     <>
-      <div className="relative mb-6 aspect-[16/9] overflow-hidden rounded-2xl border border-[var(--border)]">
-        <Image src={project.image} alt="" fill className="object-cover object-top" sizes="90vw" />
+      <div className="relative mb-8 aspect-[16/9] overflow-hidden rounded-2xl border border-white/15">
+        <Image
+          src={project.image}
+          alt={`${project.title} preview`}
+          fill
+          className="object-cover object-top"
+          sizes="90vw"
+          priority
+        />
       </div>
 
-      <p className="text-sm uppercase tracking-[0.18em] text-[var(--accent)]">{project.type}</p>
-      <p className="mt-4 text-base leading-7 text-[var(--muted)]">{project.overview}</p>
+      <p className="text-sm uppercase tracking-[0.18em] text-[var(--accent-soft)]">{project.type}</p>
+      <h3 className="mt-3 font-display text-[clamp(2rem,5vw,3.5rem)] font-semibold tracking-[-0.04em] text-white">
+        {project.title}
+      </h3>
+      <p className="mt-4 max-w-3xl text-base leading-7 text-white/65">{project.overview}</p>
 
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
+      <div className="mt-10 grid gap-8 md:grid-cols-2">
         <div>
-          <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--ink)]">Challenge</h4>
-          <p className="mt-3 text-sm leading-7 text-[var(--muted)]">{project.challenge}</p>
+          <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-white">Challenge</h4>
+          <p className="mt-3 text-sm leading-7 text-white/60">{project.challenge}</p>
         </div>
         <div>
-          <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--ink)]">Approach</h4>
-          <p className="mt-3 text-sm leading-7 text-[var(--muted)]">{project.approach}</p>
+          <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-white">Approach</h4>
+          <p className="mt-3 text-sm leading-7 text-white/60">{project.approach}</p>
         </div>
       </div>
 
-      <div className="mt-10">
-        <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--ink)]">What shipped</h4>
-        <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-12">
+        <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-white">What shipped</h4>
+        <ul className="mt-5 grid gap-5 sm:grid-cols-2">
           {project.features.map((feature) => (
-            <li key={feature.title} className="border-t border-[var(--border)] pt-4">
-              <p className="text-sm font-medium text-[var(--ink)]">{feature.title}</p>
-              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{feature.detail}</p>
+            <li key={feature.title} className="border-t border-white/15 pt-4">
+              <p className="text-sm font-medium text-white">{feature.title}</p>
+              <p className="mt-2 text-sm leading-6 text-white/55">{feature.detail}</p>
             </li>
           ))}
         </ul>
       </div>
 
-      <div className="mt-10">
-        <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--ink)]">Technical work</h4>
+      <div className="mt-12">
+        <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-white">Technical work</h4>
         <ul className="mt-4 space-y-2.5">
           {project.technical.map((item) => (
-            <li key={item} className="flex gap-3 text-sm leading-6 text-[var(--muted)]">
+            <li key={item} className="flex gap-3 text-sm leading-6 text-white/60">
               <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[var(--accent)]" aria-hidden />
               {item}
             </li>
@@ -236,13 +348,13 @@ function ProjectCaseStudy({ project }: { project: Project }) {
         </ul>
       </div>
 
-      <div className="mt-10">
-        <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--ink)]">Outcomes</h4>
+      <div className="mt-12">
+        <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-white">Outcomes</h4>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {project.outcomes.map((item) => (
             <li
               key={item}
-              className="rounded-xl border border-[var(--border)] bg-[var(--panel)] px-4 py-3 text-sm leading-6 text-[var(--ink)]"
+              className="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm leading-6 text-white/85"
               data-cursor="Note"
             >
               {item}
@@ -253,16 +365,19 @@ function ProjectCaseStudy({ project }: { project: Project }) {
 
       <div className="mt-8 flex flex-wrap gap-2">
         {project.stack.map((item) => (
-          <Badge key={item}>{item}</Badge>
+          <Badge key={item} className="border-white/20 bg-white/5 text-white/75">
+            {item}
+          </Badge>
         ))}
       </div>
 
-      <div className="mt-8">
+      <div className="mt-10">
         <MagneticButton
           href={project.href}
           label="View on GitHub"
           target="_blank"
           rel="noopener noreferrer"
+          icon={<Code2 size={16} />}
           cursorLabel="GitHub"
           className="px-5 py-3"
         />
@@ -271,107 +386,158 @@ function ProjectCaseStudy({ project }: { project: Project }) {
   );
 }
 
+function ProjectRow({
+  project,
+  index,
+  active,
+  onHover,
+  onLeave,
+  onOpen,
+}: {
+  project: Project;
+  index: number;
+  active: boolean;
+  onHover: () => void;
+  onLeave: () => void;
+  onOpen: () => void;
+}) {
+  const keywords = highlightStack(project.stack);
+  const phaseLabel = String(index + 1).padStart(2, "0");
+
+  return (
+    <article
+      role="button"
+      tabIndex={0}
+      aria-label={`Open ${project.title} case study`}
+      {...{ [CURSOR_IGNORE_ATTR]: "" }}
+      className={cn(
+        "group relative cursor-pointer border border-white/10 bg-white/[0.03] transition-colors duration-300",
+        active && "border-white/25 bg-white/[0.06]",
+      )}
+      onMouseEnter={onHover}
+      onMouseLeave={onLeave}
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onOpen();
+        }
+      }}
+    >
+      <div
+        className={cn(
+          "relative flex items-start px-5 py-8 sm:px-8 sm:py-10 md:items-center md:px-10 md:py-12 lg:px-14",
+          "gap-6 sm:gap-8 md:gap-10",
+          "transition-[gap] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          active && "!gap-0",
+        )}
+      >
+        <motion.span
+          initial={false}
+          animate={{
+            opacity: active ? 0 : 1,
+            maxWidth: active ? 0 : 40,
+            x: active ? -8 : 0,
+          }}
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          className="shrink-0 overflow-hidden font-display text-sm font-medium tracking-[0.18em] text-white/45 md:pt-2"
+          aria-hidden={active}
+        >
+          <span className="inline-block whitespace-nowrap">{phaseLabel}</span>
+        </motion.span>
+
+        <div className="min-w-0 flex-1 md:pr-[min(42%,22rem)]">
+          <h3 className="font-display text-[clamp(1.85rem,4.5vw,3.75rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-white">
+            {project.title}
+          </h3>
+
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {keywords.map((item) => (
+              <li key={item}>
+                <span className="inline-flex rounded-full border border-white/35 px-3 py-1 text-[11px] font-medium lowercase tracking-[0.04em] text-white/80 sm:text-xs">
+                  {item}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <motion.div
+        aria-hidden
+        initial={false}
+        animate={{
+          opacity: active ? 1 : 0,
+          y: active ? 0 : 24,
+          rotate: active ? -6 : -2,
+          scale: active ? 1 : 0.92,
+        }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="pointer-events-none absolute right-[6%] top-1/2 z-20 hidden w-[min(42%,22rem)] -translate-y-1/2 overflow-hidden rounded-xl border border-white/20 bg-black shadow-[0_24px_80px_rgba(0,0,0,0.55)] md:block"
+      >
+        <span className="relative block aspect-[16/11]">
+          <Image
+            src={project.image}
+            alt=""
+            fill
+            className="object-cover object-top"
+            sizes="(min-width: 768px) 22rem, 0px"
+          />
+        </span>
+      </motion.div>
+    </article>
+  );
+}
+
 /**
- * Projects — black stage, brighten intro, cards slide in right → left on scroll.
+ * Projects — centered title, list rows with hover preview + wipe into case study.
  */
 export function ProjectsSection() {
   const reduced = useReducedMotion();
-  const runwayRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const runway = runwayRef.current;
-    const stage = stageRef.current;
-    if (!runway || !stage || reduced) return;
-
-    const cards = Array.from(stage.querySelectorAll<HTMLElement>("[data-project-card]"));
-    if (cards.length < 2) return;
-
-    if (!registered) {
-      gsap.registerPlugin(ScrollTrigger);
-      registered = true;
-    }
-
-    gsap.set(cards[0], { xPercent: 0 });
-    gsap.set(cards.slice(1), { xPercent: 100 });
-
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: runway,
-        start: "top top",
-        end: "bottom bottom",
-        scrub: 0.85,
-        invalidateOnRefresh: true,
-      },
-    });
-
-    cards.slice(1).forEach((card) => {
-      tl.to(card, { xPercent: 0, ease: "none", duration: 1 }, ">");
-    });
-    tl.to({}, { duration: 0.2 });
-
-    const refresh = () => ScrollTrigger.refresh();
-    requestAnimationFrame(refresh);
-    const t = window.setTimeout(refresh, 120);
-
-    return () => {
-      window.clearTimeout(t);
-      tl.scrollTrigger?.kill();
-      tl.kill();
-    };
-  }, [reduced]);
-
-  const slideCount = Math.max(projects.length - 1, 1);
-  const layered = !reduced;
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [activeProject, setActiveProject] = useState<Project | null>(null);
 
   return (
     <section
       id="projects"
       className="relative scroll-mt-28 overflow-x-clip bg-black pt-24 pb-10 sm:pt-28 sm:pb-12 md:pt-32 lg:pt-36 lg:pb-14"
     >
-      <div className="relative mx-auto max-w-[90rem] px-4 sm:px-6 md:px-10 lg:px-14">
-        <div className="space-y-8 sm:space-y-10 md:space-y-12">
-          <h2 className="font-display text-[clamp(1.75rem,4.5vw,2.75rem)] font-semibold leading-none tracking-[-0.04em] text-[var(--ink)]">
-            Projects
-          </h2>
-
-          <ScrollBrightenText
-            text={PROJECTS_INTRO}
-            highlight="full-stack systems"
-            className="w-full max-w-none text-[clamp(2.4rem,5.8vw,4.75rem)] font-display font-semibold leading-[1.1] tracking-[-0.035em]"
-          />
-        </div>
-      </div>
-
       <div
-        ref={runwayRef}
-        className="relative mt-20 px-4 sm:mt-24 sm:px-6 md:mt-28 md:px-10 lg:mt-32 lg:px-14"
-        style={layered ? { height: `${115 + slideCount * 95}vh` } : undefined}
-      >
-        <div
-          className={cn(
-            layered &&
-              "sticky top-[4.75rem] z-10 h-[calc(100svh-5.5rem)] sm:top-[5rem] sm:h-[calc(100svh-6rem)]",
-          )}
-        >
-          <div
-            ref={stageRef}
-            className={cn(
-              "relative w-full",
-              layered && "h-full overflow-hidden rounded-[1.35rem] sm:rounded-[1.75rem]",
-            )}
-          >
-            {projects.map((project, index) => (
-              <ProjectCard
-                key={project.title}
-                project={project}
-                index={index}
-                layered={layered}
-              />
-            ))}
-          </div>
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-24 -z-0 mx-auto h-[28rem] max-w-4xl rounded-full bg-[radial-gradient(ellipse_at_center,rgba(59,130,246,0.18),transparent_70%)] blur-2xl"
+      />
+
+      <div className="relative mx-auto max-w-[90rem] px-4 sm:px-6 md:px-10 lg:px-14">
+        <h2 className="text-center font-display text-[clamp(3rem,12vw,8.5rem)] font-semibold leading-none tracking-[-0.05em] text-white">
+          Projects
+        </h2>
+
+        <div className="relative mt-16 space-y-4 sm:mt-20 sm:space-y-5 md:mt-24">
+          {projects.map((project, index) => (
+            <ProjectRow
+              key={project.title}
+              project={project}
+              index={index}
+              active={hoveredIndex === index}
+              onHover={() => setHoveredIndex(index)}
+              onLeave={() => setHoveredIndex((current) => (current === index ? null : current))}
+              onOpen={() => setActiveProject(project)}
+            />
+          ))}
         </div>
       </div>
+
+      <div className="relative mt-12 sm:mt-16 md:mt-20">
+        <KeywordMarquee />
+      </div>
+
+      {activeProject && (
+        <ProjectRevealOverlay
+          project={activeProject}
+          reduced={reduced}
+          onClosed={() => setActiveProject(null)}
+        />
+      )}
     </section>
   );
 }

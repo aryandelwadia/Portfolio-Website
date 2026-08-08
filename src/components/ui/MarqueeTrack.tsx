@@ -6,6 +6,10 @@ type MarqueeTrackProps = {
   children: React.ReactNode;
   /** `fast` matches the menu modal watermark speed. */
   speed?: "slow" | "fast";
+  /** Default leftward; `reverse` runs rightward (L→R). */
+  direction?: "forward" | "reverse";
+  /** Optional override in seconds (higher = slower). */
+  duration?: number;
   className?: string;
   paused?: boolean;
 };
@@ -16,17 +20,24 @@ type MarqueeTrackProps = {
 export function MarqueeTrack({
   children,
   speed = "slow",
+  direction = "forward",
+  duration,
   className,
   paused = false,
 }: MarqueeTrackProps) {
+  const trackClass =
+    direction === "reverse"
+      ? speed === "fast"
+        ? "marquee-track-reverse-fast"
+        : "marquee-track-reverse"
+      : speed === "fast"
+        ? "marquee-track-fast"
+        : "marquee-track";
+
   return (
     <div
-      className={cn(
-        "flex w-max items-center",
-        speed === "fast" ? "marquee-track-fast" : "marquee-track",
-        paused && "is-paused",
-        className,
-      )}
+      className={cn("flex w-max items-center", trackClass, paused && "is-paused", className)}
+      style={duration ? { animationDuration: `${duration}s` } : undefined}
     >
       {children}
     </div>

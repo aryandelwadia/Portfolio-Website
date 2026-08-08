@@ -197,7 +197,7 @@ export function CustomCursor() {
   return (
     <div
       ref={rootRef}
-      className="pointer-events-none fixed inset-0 z-[100] hidden mix-blend-difference md:block"
+      className="pointer-events-none fixed inset-0 z-[140] hidden mix-blend-difference md:block"
       aria-hidden
     >
       <div

@@ -66,18 +66,26 @@ export const socials: Social[] = [
 export const skillGroups: SkillGroup[] = [
   {
     title: "Languages",
+    description:
+      "Strong foundations across C/C++, Java, Python, and modern JavaScript/TypeScript for building reliable software.",
     skills: ["C/C++", "Java", "Python", "JavaScript", "TypeScript"],
   },
   {
     title: "Frontend",
+    description:
+      "Interfaces that feel fast and clear — React, Next.js, and thoughtful motion with Tailwind-driven layouts.",
     skills: ["React.js", "Next.js", "Tailwind CSS", "Bootstrap", "Framer Motion"],
   },
   {
     title: "Backend",
+    description:
+      "APIs, data models, and services with Node, Express, MongoDB, and SQL that keep products shipping.",
     skills: ["Node.js", "Express.js", "MongoDB", "SQL"],
   },
   {
     title: "Core",
+    description:
+      "Problem-solving depth through DSA, practical ML exposure, and clean collaboration with Git/GitHub.",
     skills: ["DSA", "ML", "Git/GitHub"],
   },
 ];
