@@ -1,13 +1,13 @@
 # Aryan Delawadia — Portfolio
 
-Cinematic single-page portfolio built with Next.js App Router, Motion, GSAP-ready scroll architecture, Lenis, and React Three Fiber.
+Cinematic single-page portfolio built with Next.js App Router, Motion, GSAP scroll architecture, Lenis, Spline, and React Three Fiber.
 
 ## Stack
 
 - Next.js 15 (App Router) + React 19 + TypeScript
 - Tailwind CSS v4
 - Motion, Lenis, GSAP ScrollTrigger
-- React Three Fiber + Drei (ambient Projects backdrop only)
+- Spline (hero) + React Three Fiber + Drei (about globe)
 - EmailJS contact form
 
 ## Design

@@ -1,6 +1,5 @@
 import type {
   AboutPhase,
-  CockpitStat,
   Experience,
   Profile,
   Project,
@@ -246,12 +245,6 @@ export const experience: Experience[] = [
   },
 ];
 
-export const cockpitStats: CockpitStat[] = [
-  { label: "Primary stack", value: "MERN + Next" },
-  { label: "Featured builds", value: "2 projects" },
-  { label: "Operating mode", value: "Learn / Build / Iterate" },
-];
-
 /** Brand logos via Simple Icons CDN — colors tuned for dark surfaces. */
 export const techStack = [
   { name: "React", icon: "https://cdn.simpleicons.org/react/61DAFB", href: "https://react.dev" },
@@ -277,9 +270,6 @@ export const techStack = [
   { name: "Postman", icon: "https://cdn.simpleicons.org/postman/FF6C37", href: "https://www.postman.com" },
   { name: "Figma", icon: "https://cdn.simpleicons.org/figma/F24E1E", href: "https://www.figma.com" },
 ] as const;
-
-/** @deprecated Prefer techStack — kept as name list for simple maps */
-export const techCloud = techStack.map((t) => t.name);
 
 export const navLinks = [
   { href: "#home", title: "Home" },

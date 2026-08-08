@@ -43,11 +43,6 @@ export type Experience = {
   points: string[];
 };
 
-export type CockpitStat = {
-  label: string;
-  value: string;
-};
-
 export type AboutPhase = {
   title: string;
   body: string;
