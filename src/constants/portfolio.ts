@@ -219,18 +219,30 @@ export const projects: Project[] = [
 
 export const experience: Experience[] = [
   {
+    id: "codevale",
     role: "MERN Stack Developer Intern",
     company: "CodeVale Technologies",
     period: "May - June 2025",
     detail:
-      "Worked as an intern focused on MERN stack development and practical web application workflows.",
+      "Summer internship building full-stack web apps with MongoDB, Express.js, React, and Node.js — contributing to real projects with the engineering team, not just tutorials.",
+    points: [
+      "Implemented feature work across the MERN stack: React interfaces, Express APIs, and MongoDB data models.",
+      "Practiced production-style workflows — REST endpoints, validation, and UI that had to hold up beyond a demo.",
+      "Collaborated with developers on live web/digital service work, tightening both technical depth and delivery habits.",
+    ],
   },
   {
+    id: "outfindr",
     role: "Full Stack Developer",
     company: "Outfindr Social LLP",
     period: "Jan 2026 — Present",
     detail:
-      "Building and shipping full-stack features across the product — interfaces, APIs, and the systems that connect them.",
+      "Building and shipping full-stack features for OutFindr, a product that helps people find crews for treks, sports, and weekend plans across India — from the interface through the APIs that keep those flows working.",
+    points: [
+      "Own feature slices end to end: UI, API contracts, and the data that ties discovery, crews, and RSVP-style flows together.",
+      "Ship on a live consumer product used across Indian cities, where reliability and clear interfaces matter as much as speed.",
+      "Work in a small engineering team iterating quickly — interfaces, backend, and the systems that connect them.",
+    ],
   },
 ];
 

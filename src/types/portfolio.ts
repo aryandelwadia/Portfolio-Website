@@ -35,10 +35,12 @@ export type Project = {
 };
 
 export type Experience = {
+  id: string;
   role: string;
   company: string;
   period: string;
   detail: string;
+  points: string[];
 };
 
 export type CockpitStat = {
