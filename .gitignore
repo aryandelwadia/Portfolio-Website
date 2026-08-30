@@ -41,5 +41,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-#cursor
-.cursor
+# cursor — track skills, ignore the rest
+.cursor/*
+!.cursor/skills/
+
+# SEO audit reports
+/Report/

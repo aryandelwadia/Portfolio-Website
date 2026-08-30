@@ -113,14 +113,16 @@ export function CustomCursor() {
         setLabel(nextLabel);
       }
 
-      if (target) {
-        activeEl = target;
-        activeRadius = readRadius(target);
-        triggerWiggle(target);
-      } else {
-        activeEl = null;
-        activeRadius = "9999px";
-        clearWiggle();
+      if (target !== activeEl) {
+        if (target) {
+          activeEl = target;
+          activeRadius = readRadius(target);
+          triggerWiggle(target);
+        } else {
+          activeEl = null;
+          activeRadius = "9999px";
+          clearWiggle();
+        }
       }
 
       ensureTick();

@@ -52,6 +52,7 @@ export function ContactSection() {
                 <input
                   name="user_name"
                   type="text"
+                  autoComplete="name"
                   className="rounded-2xl bg-neutral-100 px-4 py-3.5 text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:ring-2 focus:ring-neutral-900/10"
                 />
               </label>
@@ -60,6 +61,7 @@ export function ContactSection() {
                 <input
                   name="user_email"
                   type="email"
+                  autoComplete="email"
                   required
                   className="rounded-2xl bg-neutral-100 px-4 py-3.5 text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:ring-2 focus:ring-neutral-900/10"
                 />
@@ -99,6 +101,12 @@ export function ContactSection() {
             Open to developer roles and collaboration. If you have an opening, a
             project, or just want to talk software — write me.
           </p>
+          <a
+            href={`mailto:${siteConfig.email}`}
+            className="mt-5 inline-block text-sm text-[var(--accent-soft)] transition hover:text-white"
+          >
+            {siteConfig.email}
+          </a>
         </div>
       </div>
     </section>

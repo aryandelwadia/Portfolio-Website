@@ -1,8 +1,11 @@
 import dynamic from "next/dynamic";
+import { profile } from "@/constants/portfolio";
 import { HeroSection } from "@/sections/hero/HeroSection";
-import { AboutSection } from "@/sections/about/AboutSection";
 import { ThemeBand } from "@/components/layout/ThemeBand";
 
+const AboutSection = dynamic(() =>
+  import("@/sections/about/AboutSection").then((m) => m.AboutSection),
+);
 const ProjectsSection = dynamic(() =>
   import("@/sections/projects/ProjectsSection").then((m) => m.ProjectsSection),
 );
@@ -25,6 +28,10 @@ const BuildMarquee = dynamic(() =>
 export default function Home() {
   return (
     <div className="relative">
+      <p className="sr-only">
+        {profile.name} is a {profile.role} based in {profile.location}. {profile.headline}{" "}
+        {profile.intro}
+      </p>
       <ThemeBand theme="dark" animate={false}>
         <HeroSection />
       </ThemeBand>

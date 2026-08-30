@@ -449,6 +449,9 @@ function ProjectRow({
           <h3 className="font-display text-[clamp(1.85rem,4.5vw,3.75rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-white">
             {project.title}
           </h3>
+          <p className="sr-only">
+            {project.type}. {project.summary}
+          </p>
 
           <ul className="mt-5 flex flex-wrap gap-2">
             {keywords.map((item) => (
@@ -524,6 +527,18 @@ export function ProjectsSection() {
             />
           ))}
         </div>
+
+        <nav className="sr-only" aria-label="Project repositories">
+          <ul>
+            {projects.map((project) => (
+              <li key={project.title}>
+                <a href={project.href} rel="noopener noreferrer">
+                  {project.title} source code on GitHub
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
 
       <div className="relative mt-12 sm:mt-16 md:mt-20">

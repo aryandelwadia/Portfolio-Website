@@ -1,0 +1,23 @@
+# Aryan Delawadia
+
+> Personal portfolio of Aryan Delawadia, a full-stack software developer based in India. He builds production web apps with React, Next.js, Node.js, TypeScript, and MongoDB, with strong data-structures and algorithms fundamentals.
+
+- Site: https://aryandelwadia.dev
+- Email: aryandelwadia@gmail.com
+- GitHub: https://github.com/aryandelwadia
+- LinkedIn: https://www.linkedin.com/in/aryandelwadia/
+- LeetCode: https://leetcode.com/u/aryandelwadia/
+
+## Pages
+
+- [Home](https://aryandelwadia.dev): Single-page portfolio covering about, projects, skills, experience, and contact.
+- [About](https://aryandelwadia.dev/#about): Delivery practice across discovery, architecture, build, and iteration.
+- [Projects](https://aryandelwadia.dev/#projects): Featured work including FreshEats (MERN grocery marketplace) and MediSync (hospital management system).
+- [Skills](https://aryandelwadia.dev/#skills): Languages, frontend, backend, and core engineering skills.
+- [Experience](https://aryandelwadia.dev/#experience): Outfindr Social LLP (Full Stack Developer, Jan 2026–present) and CodeVale Technologies (MERN Stack Developer Intern, May–June 2025).
+- [Contact](https://aryandelwadia.dev/#contact): Open to developer roles and collaboration.
+
+## Optional
+
+- [FreshEats on GitHub](https://github.com/aryandelwadia/FreshEats): Multi-role grocery marketplace with cart/order sync and seller + admin dashboards.
+- [MediSync on GitHub](https://github.com/aryandelwadia/MediSync): Role-based hospital workflows for appointments, prescriptions, and patient records.

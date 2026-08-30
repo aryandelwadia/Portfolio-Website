@@ -6,8 +6,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     {
       url: siteConfig.url,
       lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 1,
+      images: [
+        `${siteConfig.url}/images/projects/FreshEats.png`,
+        `${siteConfig.url}/images/projects/MediSync.png`,
+      ],
     },
   ];
 }

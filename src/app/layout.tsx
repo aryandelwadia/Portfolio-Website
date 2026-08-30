@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Outfit, Syne } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { AppProviders } from "@/providers/AppProviders";
-import { siteConfig } from "@/constants/portfolio";
+import { experience, projects, siteConfig, socials } from "@/constants/portfolio";
 import "./globals.css";
 
 const bodyFont = Outfit({
@@ -30,61 +30,132 @@ export const metadata: Metadata = {
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
+  applicationName: siteConfig.brand,
   keywords: [
     "Aryan Delawadia",
+    "Full-Stack Developer",
     "Software Developer",
-    "Full-stack",
     "Next.js",
     "React",
+    "Node.js",
+    "TypeScript",
     "MERN",
     "Portfolio",
   ],
-  authors: [{ name: siteConfig.name }],
+  authors: [{ name: siteConfig.name, url: siteConfig.url }],
   creator: siteConfig.name,
+  publisher: siteConfig.name,
+  alternates: {
+    canonical: "/",
+  },
   icons: {
-    icon: [{ url: "/icon", type: "image/png" }],
-    apple: [{ url: "/apple-icon", type: "image/png" }],
+    icon: [{ url: "/icon", type: "image/png", sizes: "32x32" }],
+    apple: [{ url: "/apple-icon", type: "image/png", sizes: "180x180" }],
   },
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: siteConfig.url,
+    url: "/",
     title: siteConfig.title,
     description: siteConfig.description,
     siteName: siteConfig.brand,
-    images: [{ url: siteConfig.ogImage, width: 1200, height: 630, alt: siteConfig.name }],
   },
   twitter: {
     card: "summary_large_image",
     title: siteConfig.title,
     description: siteConfig.description,
-    images: [siteConfig.ogImage],
   },
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
+  category: "technology",
 };
 
 export const viewport: Viewport = {
   themeColor: "#0a0a0a",
   colorScheme: "dark",
+  width: "device-width",
+  initialScale: 1,
+};
+
+const personId = `${siteConfig.url}/#person`;
+const websiteId = `${siteConfig.url}/#website`;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": personId,
+      name: siteConfig.name,
+      url: siteConfig.url,
+      image: `${siteConfig.url}${siteConfig.ogImage}`,
+      jobTitle: "Full-Stack Developer",
+      description: siteConfig.description,
+      email: `mailto:${siteConfig.email}`,
+      address: {
+        "@type": "PostalAddress",
+        addressCountry: "IN",
+      },
+      sameAs: socials.map((social) => social.href),
+      knowsAbout: [
+        "React",
+        "Next.js",
+        "Node.js",
+        "TypeScript",
+        "MongoDB",
+        "Data Structures and Algorithms",
+      ],
+      worksFor: experience
+        .filter((item) => item.period.toLowerCase().includes("present"))
+        .map((item) => ({
+          "@type": "Organization",
+          name: item.company,
+        })),
+    },
+    {
+      "@type": "WebSite",
+      "@id": websiteId,
+      url: siteConfig.url,
+      name: siteConfig.name,
+      alternateName: siteConfig.brand,
+      description: siteConfig.description,
+      inLanguage: "en",
+      publisher: { "@id": personId },
+    },
+    {
+      "@type": "ProfilePage",
+      "@id": `${siteConfig.url}/#profilepage`,
+      url: siteConfig.url,
+      name: siteConfig.title,
+      isPartOf: { "@id": websiteId },
+      about: { "@id": personId },
+      mainEntity: { "@id": personId },
+      inLanguage: "en",
+    },
+    {
+      "@type": "ItemList",
+      name: "Projects",
+      itemListElement: projects.map((project, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: project.title,
+        description: project.summary,
+        url: project.href,
+      })),
+    },
+  ],
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: siteConfig.name,
-    url: siteConfig.url,
-    jobTitle: "Software Developer",
-    description: siteConfig.description,
-    sameAs: [
-      "https://github.com/aryandelwadia",
-      "https://www.linkedin.com/in/aryandelwadia/",
-      "https://leetcode.com/u/aryandelwadia/",
-    ],
-  };
 
   return (
     <html

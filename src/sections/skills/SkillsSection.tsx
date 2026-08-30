@@ -134,30 +134,30 @@ export function SkillsSection() {
                     >
                       {panel.kind === "intro" ? (
                         <>
-                          <p className="max-w-[16rem] font-display text-[clamp(1.05rem,2vw,1.45rem)] font-semibold leading-[1.2] tracking-[-0.03em] text-[var(--ink)]">
+                          <p className="max-w-[18rem] font-display text-[clamp(1.3rem,2.5vw,1.8rem)] font-semibold leading-[1.2] tracking-[-0.03em] text-[var(--ink)]">
                             {INTRO}
                           </p>
-                          <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--muted-soft)]">
+                          <p className="text-xs font-medium uppercase tracking-[0.22em] text-[var(--muted-soft)] sm:text-sm">
                             Scroll to explore
                           </p>
                         </>
                       ) : (
                         <>
-                          <span className="font-display text-[clamp(2.75rem,6vw,4.5rem)] font-bold leading-none tracking-[-0.05em] text-[var(--ink)]">
+                          <span className="font-display text-[clamp(3.25rem,7vw,5.25rem)] font-bold leading-none tracking-[-0.05em] text-[var(--ink)]">
                             {panel.index + 1}
                           </span>
                           <div>
-                            <h3 className="font-display text-[clamp(0.9rem,1.35vw,1.1rem)] font-bold uppercase leading-tight tracking-[0.04em] text-[var(--ink)]">
+                            <h3 className="font-display text-[clamp(1.15rem,1.8vw,1.45rem)] font-bold uppercase leading-tight tracking-[0.04em] text-[var(--ink)]">
                               {panel.title}
                             </h3>
-                            <p className="mt-3 max-w-[18rem] text-sm leading-relaxed text-[var(--muted)]">
+                            <p className="mt-3 max-w-[20rem] text-base leading-relaxed text-[var(--muted)]">
                               {panel.description}
                             </p>
                             <ul className="mt-4 flex flex-wrap gap-1.5">
                               {panel.skills.map((skill) => (
                                 <li
                                   key={skill}
-                                  className="border border-[var(--ink)]/20 px-2 py-0.5 text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]"
+                                  className="border border-[var(--ink)]/20 px-2.5 py-1 text-xs uppercase tracking-[0.08em] text-[var(--muted)] sm:text-[13px]"
                                 >
                                   {skill}
                                 </li>

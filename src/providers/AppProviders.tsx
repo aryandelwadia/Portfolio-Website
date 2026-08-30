@@ -14,7 +14,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const content = (
     <div className="relative min-h-screen overflow-x-clip bg-[var(--bg)] text-[var(--fg)]">
       <a
-        href="#home"
+        href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[120] focus:rounded-full focus:bg-[var(--ink)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
       >
         Skip to content
@@ -24,7 +24,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       <CustomCursor />
       <ScrollEffects />
       <Navbar />
-      <main id="main">{children}</main>
+      <main id="main" tabIndex={-1}>
+        {children}
+      </main>
     </div>
   );
 
@@ -33,7 +35,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <ReactLenis root options={{ lerp: 0.08, duration: 1.2, smoothWheel: true }}>
+    <ReactLenis root options={{ lerp: 0.12, duration: 1.05, smoothWheel: true }}>
       {content}
     </ReactLenis>
   );

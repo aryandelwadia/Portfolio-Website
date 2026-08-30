@@ -57,7 +57,9 @@ export function HeroCopy() {
         <h1
           className={`${heroFont.className} w-full uppercase leading-[0.84] tracking-[-0.045em] text-white text-[clamp(2.15rem,10.8vw,8.5rem)]`}
         >
-          <span className="sr-only">Crafting code into experiences</span>
+          <span className="sr-only">
+            Aryan Delawadia, full-stack software developer. Crafting code into experiences.
+          </span>
           <span aria-hidden>
             {LINES.map((line, index) => (
               <span key={line.left} className="block overflow-hidden">

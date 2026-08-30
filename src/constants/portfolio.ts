@@ -282,12 +282,12 @@ export const navLinks = [
 
 export const siteConfig = {
   name: "Aryan Delawadia",
-  title: "Aryan Delawadia | Software Developer",
+  title: "Aryan Delawadia | Full-Stack Developer",
   description:
-    "Portfolio of Aryan Delawadia — full-stack developer building practical web apps with React, Node, and strong problem-solving fundamentals.",
+    "Aryan Delawadia is a full-stack developer building production web apps with React, Next.js, Node, and TypeScript. View projects, experience, and get in touch.",
   url: "https://aryandelwadia.dev",
   brand: "Aryan.dev",
   tagline: "MERN / Next.js / TypeScript / DSA",
-  ogImage: "/images/projects/FreshEats.png",
+  ogImage: "/opengraph-image",
   email: "aryandelwadia@gmail.com",
 };

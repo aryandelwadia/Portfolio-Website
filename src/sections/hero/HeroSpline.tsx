@@ -1,51 +1,58 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Application } from "@splinetool/runtime";
+import type { Application } from "@splinetool/runtime";
 import { usePortfolioReady } from "@/hooks/usePortfolioReady";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 const SCENE = "https://prod.spline.design/HKL1GajsBa1ewT8p/scene.splinecode";
+const MAX_DPR = 1.25;
 
 /**
  * Spline hero scene via the runtime Application API (avoids the react-spline
- * package export issue under Next). Pauses off-screen / during the loader.
+ * package export issue under Next). Loads after the intro, skips mobile,
+ * and pauses off-screen / in a hidden tab.
  */
 export function HeroSpline() {
   const ready = usePortfolioReady();
+  const reduced = useReducedMotion();
+  const isDesktop = useMediaQuery("(min-width: 768px)");
+  const allow3d = isDesktop && !reduced && ready;
+
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const appRef = useRef<Application | null>(null);
   const visibleRef = useRef(true);
-  const readyRef = useRef(ready);
-  readyRef.current = ready;
 
   const syncPlayback = () => {
     const app = appRef.current;
     if (!app) return;
-    if (visibleRef.current && readyRef.current) app.play();
+    if (visibleRef.current && document.visibilityState === "visible") app.play();
     else app.stop();
   };
 
   useEffect(() => {
-    syncPlayback();
-  }, [ready]);
-
-  useEffect(() => {
+    if (!allow3d) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     let disposed = false;
-    const app = new Application(canvas);
+    let app: Application | null = null;
 
-    app
-      .load(SCENE)
-      .then(() => {
-        if (disposed) {
-          app.dispose();
-          return;
-        }
-        appRef.current = app;
-        syncPlayback();
+    import("@splinetool/runtime")
+      .then(({ Application }) => {
+        if (disposed) return;
+        app = new Application(canvas, { renderMode: "auto" });
+        return app.load(SCENE).then(() => {
+          if (disposed) return;
+          const renderer = (
+            app as unknown as { _renderer?: { setPixelRatio: (n: number) => void } }
+          )._renderer;
+          renderer?.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
+          appRef.current = app;
+          syncPlayback();
+        });
       })
       .catch(() => {
         // Scene fetch failures leave the black hero background.
@@ -54,13 +61,13 @@ export function HeroSpline() {
     return () => {
       disposed = true;
       appRef.current = null;
-      app.dispose();
+      app?.dispose();
     };
-  }, []);
+  }, [allow3d]);
 
   useEffect(() => {
     const node = containerRef.current;
-    if (!node) return;
+    if (!node || !allow3d) return;
 
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -71,12 +78,24 @@ export function HeroSpline() {
     );
 
     io.observe(node);
-    return () => io.disconnect();
-  }, []);
+    const onVisibility = () => syncPlayback();
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [allow3d]);
 
   return (
-    <div ref={containerRef} className="absolute inset-0 z-0 overflow-hidden bg-black" aria-hidden>
-      <canvas ref={canvasRef} style={{ width: "100%", height: "100%" }} />
+    <div
+      ref={containerRef}
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-black"
+      aria-hidden
+    >
+      {allow3d ? (
+        <canvas ref={canvasRef} style={{ width: "100%", height: "100%" }} />
+      ) : null}
     </div>
   );
 }

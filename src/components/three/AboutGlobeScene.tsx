@@ -41,7 +41,7 @@ function EarthGlobe({ scrollProgress }: GlobeProps) {
     dayMap.colorSpace = THREE.SRGBColorSpace;
     cloudsMap.colorSpace = THREE.SRGBColorSpace;
     [dayMap, normalMap, specularMap, cloudsMap].forEach((map) => {
-      map.anisotropy = 4;
+      map.anisotropy = 1;
     });
   }, [dayMap, normalMap, specularMap, cloudsMap]);
 
@@ -87,7 +87,7 @@ function EarthGlobe({ scrollProgress }: GlobeProps) {
   return (
     <group ref={groupRef} scale={1.45} position={[0, 0, 0]}>
       <mesh scale={1.08}>
-        <sphereGeometry args={[1, 48, 48]} />
+        <sphereGeometry args={[1, 32, 32]} />
         <meshBasicMaterial
           color="#3b82f6"
           transparent
@@ -98,7 +98,7 @@ function EarthGlobe({ scrollProgress }: GlobeProps) {
       </mesh>
 
       <mesh ref={earthRef}>
-        <sphereGeometry args={[1, 64, 64]} />
+        <sphereGeometry args={[1, 48, 48]} />
         <meshPhongMaterial
           map={dayMap}
           normalMap={normalMap}
@@ -109,7 +109,7 @@ function EarthGlobe({ scrollProgress }: GlobeProps) {
       </mesh>
 
       <mesh ref={cloudsRef} scale={1.015}>
-        <sphereGeometry args={[1, 48, 48]} />
+        <sphereGeometry args={[1, 32, 32]} />
         <meshPhongMaterial
           map={cloudsMap}
           transparent
@@ -158,6 +158,14 @@ export default function AboutGlobeScene({ sectionRef }: AboutGlobeSceneProps) {
       return;
     }
 
+    const onScreenRef = { current: false };
+
+    const syncLoop = () => {
+      setFrameloop(
+        onScreenRef.current && document.visibilityState === "visible" ? "always" : "never",
+      );
+    };
+
     const st = ScrollTrigger.create({
       trigger: section,
       start: "top bottom",
@@ -170,24 +178,33 @@ export default function AboutGlobeScene({ sectionRef }: AboutGlobeSceneProps) {
 
     const io = new IntersectionObserver(
       ([entry]) => {
-        setFrameloop(entry?.isIntersecting ? "always" : "never");
+        onScreenRef.current = Boolean(entry?.isIntersecting);
+        syncLoop();
       },
       { threshold: 0.02, rootMargin: "12% 0px" },
     );
     io.observe(section);
 
+    document.addEventListener("visibilitychange", syncLoop);
+
     return () => {
       st.kill();
       io.disconnect();
+      document.removeEventListener("visibilitychange", syncLoop);
     };
   }, [sectionRef, reduced]);
 
   return (
     <Canvas
       frameloop={frameloop}
-      dpr={[1, 1.5]}
+      dpr={[1, 1.25]}
       camera={{ position: [0, 0, 7.2], fov: 35 }}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      gl={{
+        antialias: false,
+        alpha: true,
+        powerPreference: "high-performance",
+        stencil: false,
+      }}
       className="h-full w-full bg-black"
       style={{ background: "#000000" }}
     >

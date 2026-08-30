@@ -305,7 +305,7 @@ export function Navbar() {
                             key={social.label}
                             href={social.href}
                             target="_blank"
-                            rel="noopener noreferrer"
+                            rel="me noopener noreferrer"
                             className={cn(
                               "font-mono text-[11px] font-medium uppercase tracking-[0.18em]",
                               dark ? "text-white/55" : "text-[#0a0a0a]/55",

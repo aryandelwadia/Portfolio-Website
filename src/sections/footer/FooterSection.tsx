@@ -102,7 +102,7 @@ export function FooterSection() {
                       <Link
                         href={social.href}
                         target="_blank"
-                        rel="noopener noreferrer"
+                        rel="me noopener noreferrer"
                         className="transition hover:opacity-60"
                       >
                         {social.label}
