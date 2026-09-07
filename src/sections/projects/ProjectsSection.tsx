@@ -450,7 +450,7 @@ function ProjectRow({
             {project.title}
           </h3>
           <p className="sr-only">
-            {project.type}. {project.summary}
+            {project.type}. {project.summary} {project.overview}
           </p>
 
           <ul className="mt-5 flex flex-wrap gap-2">

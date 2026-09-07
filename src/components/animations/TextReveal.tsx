@@ -52,7 +52,7 @@ export function TextReveal({
       return;
     }
 
-    // Hero / mount: wait until the page loader has fully exited
+    // Hero / mount: wait until the signature intro has fully exited
     if (trigger === "mount") {
       if (!portfolioReady) return;
       const id = window.requestAnimationFrame(() => setShow(true));

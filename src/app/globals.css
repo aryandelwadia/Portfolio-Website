@@ -165,33 +165,19 @@ button {
   will-change: transform, opacity;
 }
 
-@keyframes loader-words {
+@keyframes terminal-caret {
   0%,
-  12% {
-    transform: translateY(0%);
+  49% {
+    opacity: 1;
   }
-  20%,
-  32% {
-    transform: translateY(-20%);
-  }
-  40%,
-  52% {
-    transform: translateY(-40%);
-  }
-  60%,
-  72% {
-    transform: translateY(-60%);
-  }
-  80%,
-  92%,
+  50%,
   100% {
-    transform: translateY(-80%);
+    opacity: 0;
   }
 }
 
-.loader-words-track {
-  animation: loader-words 7.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-  will-change: transform;
+.terminal-caret {
+  animation: terminal-caret 0.9s steps(1, end) infinite;
 }
 
 @keyframes marquee {
@@ -309,8 +295,9 @@ button {
     animation: none !important;
   }
 
-  .loader-words-track {
+  .terminal-caret {
     animation: none !important;
+    opacity: 1;
   }
 }
 

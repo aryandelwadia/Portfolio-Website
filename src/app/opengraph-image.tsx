@@ -85,7 +85,7 @@ export default function OpenGraphImage() {
           }}
         >
           <div>Based in India</div>
-          <div>aryandelwadia.dev</div>
+          <div>{new URL(siteConfig.url).host}</div>
         </div>
       </div>
     ),

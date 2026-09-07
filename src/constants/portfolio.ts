@@ -280,12 +280,19 @@ export const navLinks = [
   { href: "#contact", title: "Contact" },
 ] as const;
 
+/** Server-only origin for canonical, OG, sitemap, robots, and JSON-LD. Not exposed to the browser. */
+function resolveSiteUrl() {
+  const fromEnv = process.env.SITE_URL?.trim().replace(/\/$/, "");
+  if (fromEnv) return fromEnv;
+  return "https://aryandelwadia.dev";
+}
+
 export const siteConfig = {
   name: "Aryan Delawadia",
   title: "Aryan Delawadia | Full-Stack Developer",
   description:
     "Aryan Delawadia is a full-stack developer building production web apps with React, Next.js, Node, and TypeScript. View projects, experience, and get in touch.",
-  url: "https://aryandelwadia.dev",
+  url: resolveSiteUrl(),
   brand: "Aryan.dev",
   tagline: "MERN / Next.js / TypeScript / DSA",
   ogImage: "/opengraph-image",

@@ -49,7 +49,11 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   icons: {
-    icon: [{ url: "/icon", type: "image/png", sizes: "32x32" }],
+    icon: [
+      { url: "/icon", type: "image/png", sizes: "32x32" },
+      { url: "/icon1", type: "image/png", sizes: "192x192" },
+      { url: "/icon2", type: "image/png", sizes: "512x512" },
+    ],
     apple: [{ url: "/apple-icon", type: "image/png", sizes: "180x180" }],
   },
   openGraph: {
@@ -147,9 +151,16 @@ const jsonLd = {
       itemListElement: projects.map((project, index) => ({
         "@type": "ListItem",
         position: index + 1,
-        name: project.title,
-        description: project.summary,
-        url: project.href,
+        item: {
+          "@type": "SoftwareSourceCode",
+          name: project.title,
+          description: project.summary,
+          url: project.href,
+          codeRepository: project.href,
+          image: `${siteConfig.url}${project.image}`,
+          programmingLanguage: project.stack,
+          author: { "@id": personId },
+        },
       })),
     },
   ],
@@ -162,6 +173,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       lang="en"
       className={`${bodyFont.variable} ${displayFont.variable} ${monoFont.variable}`}
     >
+      <head>
+        <link rel="preconnect" href="https://cdn.simpleicons.org" />
+        <link rel="dns-prefetch" href="https://cdn.simpleicons.org" />
+      </head>
       <body className="antialiased">
         <script
           type="application/ld+json"
