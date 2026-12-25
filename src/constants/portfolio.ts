@@ -94,7 +94,6 @@ export const projects: Project[] = [
     title: "FreshEats",
     type: "E-commerce system",
     image: "/images/projects/FreshEats.png",
-    href: "https://github.com/aryandelwadia/FreshEats",
     summary:
       "A grocery shopping platform focused on browsing products, cart flow, secure ordering, responsive layouts, and inventory-aware shopping experiences.",
     points: ["Multi-role marketplace", "Cart and order sync", "Seller + admin dashboards"],
@@ -156,7 +155,6 @@ export const projects: Project[] = [
     title: "MediSync",
     type: "Hospital management system",
     image: "/images/projects/MediSync.png",
-    href: "https://github.com/aryandelwadia/MediSync",
     summary:
       "A healthcare operations platform for organizing patient records, appointments, prescriptions, and staff workflows across admin, doctor, and patient roles.",
     points: ["Role-based portals", "Appointments + prescriptions", "Secure patient workflows"],

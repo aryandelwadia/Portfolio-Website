@@ -26,7 +26,6 @@ export function GET() {
         project.overview,
         "",
         `- Stack: ${project.stack.join(", ")}`,
-        `- Source: ${project.href}`,
       ].join("\n");
     })
     .join("\n\n");

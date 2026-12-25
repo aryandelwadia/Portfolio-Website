@@ -145,6 +145,24 @@ export function CustomCursor() {
       }
       needsTick = false;
 
+      // Let go of a control that was removed or hidden under a still pointer
+      if (
+        activeEl &&
+        (!activeEl.isConnected ||
+          activeEl.getAttribute("aria-hidden") === "true" ||
+          activeEl.closest("[inert]"))
+      ) {
+        activeEl = null;
+        activeRadius = "9999px";
+        hoveringInteractive = false;
+        isMorphing = false;
+        currentLabel = "";
+        clearWiggle();
+        setHovering(false);
+        setMorphing(false);
+        setLabel("");
+      }
+
       let tx = mx;
       let ty = my;
       let tw = IDLE_SIZE;

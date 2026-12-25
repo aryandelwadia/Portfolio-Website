@@ -19,7 +19,6 @@ export type Project = {
   title: string;
   type: string;
   image: string;
-  href: string;
   demo?: string;
   summary: string;
   /** Short bullets shown on the project card */

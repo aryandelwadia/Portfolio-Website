@@ -1,0 +1,4 @@
+Night city for the Projects section. Buildings, streets and props modelled for this site in Blender.
+Brick, sandstone, concrete, asphalt and paving textures: Poly Haven (polyhaven.com), CC0, no credit required.
+People: made with MakeHuman / MPFB (makehumancommunity.org), whose bodies, clothes and hair are CC0, no credit required.
+Facade photographs, cars and roof plant: rendered from models built for this site.

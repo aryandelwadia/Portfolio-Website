@@ -1,10 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import { Archivo_Black } from "next/font/google";
 import { motion } from "motion/react";
+import { profile } from "@/constants/portfolio";
 import { usePortfolioReady } from "@/hooks/usePortfolioReady";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { cn } from "@/lib/cn";
 
 const heroFont = Archivo_Black({
   subsets: ["latin"],
@@ -12,86 +13,74 @@ const heroFont = Archivo_Black({
 });
 
 const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const LINES = ["Crafting code", "into experiences"] as const;
 
-const LINES = [
-  {
-    left: "Craf",
-    right: "ting",
-    src: "/images/hero/line-1.jpg",
-    width: "w-[0.9em] md:w-[1.15em]",
-    priority: true,
-  },
-  {
-    left: "Code",
-    right: "into",
-    src: "/images/hero/line-2.jpg",
-    width: "w-[1.7em] md:w-[2.25em]",
-    priority: false,
-  },
-  {
-    left: "Experi",
-    right: "ences",
-    src: "/images/hero/line-3.jpg",
-    width: "w-[1.2em] md:w-[1.55em]",
-    priority: false,
-  },
-] as const;
-
-export function HeroCopy() {
+export function HeroCopy({ hidden = false }: { hidden?: boolean }) {
   const reduced = useReducedMotion();
   const ready = usePortfolioReady();
   const play = reduced || ready;
 
   return (
-    <div className="relative z-10 mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-[1400px] flex-col justify-end px-5 pb-3 pt-16 md:px-8 md:pb-4 lg:px-10">
-      <div className="w-full">
-        <motion.p
-          initial={reduced ? false : { opacity: 0, y: 12 }}
-          animate={play ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-          transition={{ duration: reduced ? 0 : 1.25, ease: EASE }}
-          className="mb-3 ml-auto w-fit text-right text-[10px] font-medium uppercase tracking-[0.22em] text-white md:mb-4 md:text-[11px]"
-        >
-          Aryan Delawadia
-        </motion.p>
-
+    <div
+      inert={hidden}
+      className={cn(
+        "pointer-events-none relative z-10 mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-[1400px] md:motion-safe:min-h-screen flex-col justify-end px-5 pb-8 pt-16 transition-opacity duration-500 md:px-8 lg:px-10",
+        hidden && "opacity-0",
+      )}
+    >
+      <div className="flex w-full flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
         <h1
-          className={`${heroFont.className} w-full uppercase leading-[0.84] tracking-[-0.045em] text-white text-[clamp(2.15rem,10.8vw,8.5rem)]`}
+          className={`${heroFont.className} uppercase leading-[0.9] tracking-[-0.04em] text-white text-[clamp(1.45rem,8.1vw,3.6rem)] md:text-[clamp(3.4rem,6.3vw,5.9rem)]`}
         >
           <span className="sr-only">
             Aryan Delawadia, full-stack software developer. Crafting code into experiences.
           </span>
           <span aria-hidden>
             {LINES.map((line, index) => (
-              <span key={line.left} className="block overflow-hidden">
+              <span key={line} className="block overflow-hidden whitespace-nowrap">
                 <motion.span
-                  className="flex w-full items-center will-change-transform"
+                  className="block will-change-transform"
                   initial={reduced ? false : { y: "110%" }}
                   animate={play ? { y: "0%" } : { y: "110%" }}
                   transition={{
-                    duration: reduced ? 0 : 1.85,
-                    delay: reduced ? 0 : 0.28 + index * 0.38,
+                    duration: reduced ? 0 : 1.4,
+                    delay: reduced ? 0 : 0.2 + index * 0.16,
                     ease: EASE,
                   }}
                 >
-                  <span className="shrink-0">{line.left}</span>
-                  <span
-                    className={`relative mx-[0.07em] h-[0.72em] shrink-0 overflow-hidden ${line.width}`}
-                  >
-                    <Image
-                      src={line.src}
-                      alt=""
-                      fill
-                      priority={line.priority}
-                      className="object-cover"
-                      sizes="20vw"
-                    />
-                  </span>
-                  <span className="shrink-0">{line.right}</span>
+                  {line}
                 </motion.span>
               </span>
             ))}
           </span>
         </h1>
+
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 12 }}
+          animate={play ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+          transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : 0.6, ease: EASE }}
+          className="shrink-0 lg:pb-1.5"
+        >
+          <p className="text-[15px] leading-relaxed text-white/85">
+            <span className="font-semibold text-white">{profile.name}</span>
+            <br />
+            Full-stack {profile.role.toLowerCase()}, {profile.location}
+          </p>
+          <div className="pointer-events-auto mt-4 flex gap-3">
+            <a
+              href="#projects"
+              className="inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black transition-colors hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            >
+              View work
+            </a>
+            <a
+              href="#contact"
+              className="inline-flex h-11 items-center rounded-full border border-white/35 bg-black/30 px-5 text-sm font-medium text-white transition-colors hover:border-white/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            >
+              Contact
+            </a>
+          </div>
+        </motion.div>
       </div>
     </div>
   );
