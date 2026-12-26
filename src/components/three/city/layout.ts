@@ -14,6 +14,12 @@ const ROWS: [number, number][] = [
 ];
 const MARKET = { x0: -64, x1: 64, z0: -68, z1: 42 };
 const HOSPITAL = { x0: 120, x1: 270, z0: -82, z1: 42 };
+/** The metro runs along the middle of this street, on piers; its station and OutFindr's building stand beside it. */
+export const METRO_X = 351;
+const CLEARED = [
+  { x0: 325, x1: 378, z0: -84, z1: 42 },
+  { x0: 358, x1: 387, z0: -217, z1: -158 },
+];
 /** Lamps modelled around the landmarks, which get the same glow: x, height, z, size. */
 const NEAR_LAMPS: [number, number, number, number][] = [
   [-31, 6, 14, 5], [14, 6, 31, 5], [30, 6, 20, 5], [32, 6, 36, 5], [-34, 6, -2, 5], [34, 6, -2, 5], [-34, 6, -26, 5], [34, 6, -26, 5],
@@ -51,7 +57,7 @@ const NEAR_CARS: [number, number, number, number][] = [
   [228, 42.2, 0, 0], [142, 42.2, Math.PI, 3], [220, -12, Math.PI / 2, 1], [223, -12, Math.PI / 2, 2], [226, -12, Math.PI * 1.5, 0], [229, -12, Math.PI / 2, 1],
 ];
 /** Where the camera stops or slows down; detail is spent near these. */
-const EYES: [number, number][] = [[-20, 110], [-30, 41], [66, 78], [136, 37]];
+const EYES: [number, number][] = [[-20, 110], [-30, 41], [66, 78], [136, 37], [351, -10], [355, -130]];
 const nearness = (x: number, z: number) => Math.min(...EYES.map(([ex, ez]) => Math.hypot(x - ex, z - ez)));
 const MAP = { x: 73, z: -412, width: 1600, depth: 1240 };
 
@@ -145,11 +151,12 @@ export function buildCity(): City {
           const cz = edge + (south ? -deep / 2 : deep / 2);
           const cool = COOL_LIGHT.includes(name) && random() < 0.7 ? 1 : 0;
           const look = [random(), tower ? 0.1 + random() * 0.26 : 0.2 + random() * 0.28, cool, (tower ? 0.55 : 0.75) + random() * 0.45];
+          x += width;
+          if (CLEARED.some((zone) => cx + width / 2 > zone.x0 && cx - width / 2 < zone.x1 && cz > zone.z0 && cz < zone.z1)) continue;
           blocks[name] ??= { all: empty(), near: empty() };
           const scale: [number, number, number] = [stretch * 0.997, tall, 1];
           put(blocks[name].all, cx, cz, south ? 0 : Math.PI, scale, look);
           if (nearness(cx, cz) < 190) put(blocks[name].near, cx, cz, south ? 0 : Math.PI, scale, look);
-          x += width;
         }
       }
     }
@@ -199,6 +206,7 @@ export function buildCity(): City {
     const size = 34 * scale;
     ctx.drawImage(pool, px(x) - size / 2, pz(z) - size / 2, size, size);
     if (hits(x, z, MARKET) || hits(x, z, HOSPITAL)) return;
+    if (Math.abs(x - METRO_X) < 12 && z > -66 && z < 26) return; // under the station
     if (nearness(x, z) < 240) posts.push(x, z);
     const white = random() < 0.16;
     position.push(x, 7.5, z);
@@ -208,7 +216,9 @@ export function buildCity(): City {
   const cars = (x: number, z: number, dx: number, dz: number, length: number, amount: number, level: number) => {
     for (let i = 0; i < amount; i++) {
       const away = random() < 0.5;
-      const offset = away ? 2.1 : -2.1;
+      // Cars keep clear of the metro's piers.
+      const lane = Math.abs(x - METRO_X) < 1 ? 3 : 2.1;
+      const offset = away ? lane : -lane;
       const speed = 8 + random() * 5;
       const phase = random();
       const sign = away ? 1 : -1;

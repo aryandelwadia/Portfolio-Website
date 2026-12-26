@@ -6,24 +6,7 @@ import { ThemeBand } from "@/components/layout/ThemeBand";
 const AboutSection = dynamic(() =>
   import("@/sections/about/AboutSection").then((m) => m.AboutSection),
 );
-const ProjectsSection = dynamic(() =>
-  import("@/sections/projects/ProjectsSection").then((m) => m.ProjectsSection),
-);
-const SkillsSection = dynamic(() =>
-  import("@/sections/skills/SkillsSection").then((m) => m.SkillsSection),
-);
-const ExperienceSection = dynamic(() =>
-  import("@/sections/experience/ExperienceSection").then((m) => m.ExperienceSection),
-);
-const ContactSection = dynamic(() =>
-  import("@/sections/contact/ContactSection").then((m) => m.ContactSection),
-);
-const FooterSection = dynamic(() =>
-  import("@/sections/footer/FooterSection").then((m) => m.FooterSection),
-);
-const BuildMarquee = dynamic(() =>
-  import("@/components/ui/BuildMarquee").then((m) => m.BuildMarquee),
-);
+const Journey = dynamic(() => import("@/sections/journey/Journey").then((m) => m.Journey));
 
 export default function Home() {
   return (
@@ -42,28 +25,8 @@ export default function Home() {
       </ThemeBand>
 
       {/* Overlaps the end of About, so the dive at Earth runs on into the clouds over the city. */}
-      <ThemeBand theme="dark" className="md:motion-safe:-mt-[160vh] md:motion-safe:bg-transparent">
-        <ProjectsSection />
-      </ThemeBand>
-
-      <ThemeBand theme="light">
-        <SkillsSection />
-      </ThemeBand>
-
-      <ThemeBand theme="dark">
-        <ExperienceSection />
-      </ThemeBand>
-
-      <ThemeBand theme="dark" animate={false}>
-        <BuildMarquee />
-      </ThemeBand>
-
-      <ThemeBand theme="dark">
-        <ContactSection />
-      </ThemeBand>
-
-      <ThemeBand theme="dark" animate={false}>
-        <FooterSection />
+      <ThemeBand theme="dark" animate={false} className="md:motion-safe:-mt-[160vh] md:motion-safe:bg-transparent">
+        <Journey />
       </ThemeBand>
     </div>
   );

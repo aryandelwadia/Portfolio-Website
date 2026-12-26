@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
@@ -8,8 +8,13 @@ import { whenStill } from "@/lib/whenStill";
 import { ease, pause, retry } from "@/components/three/about/shared";
 import { BLOCKS, buildCity, type BlockName, type Placed } from "@/components/three/city/layout";
 import { cloudNoise } from "@/components/three/city/noise";
-import { focus, travel, type OpenShot } from "@/components/three/city/route";
+import { focus, LAST_STOP, SEAM, travel, type OpenShot } from "@/components/three/city/route";
 import * as shaders from "@/components/three/city/shaders";
+import { Hill } from "@/components/three/home/Hill";
+import { HomeRoom, roomCamera } from "@/components/three/home/HomeRoom";
+import { Metro } from "@/components/three/home/Metro";
+import { Office } from "@/components/three/home/Office";
+import type { Signal } from "@/components/three/home/shared";
 
 const BASE = "/models/city";
 /** Browsers keep these files for a week. Raise this whenever a file in public/models/city changes. */
@@ -22,7 +27,7 @@ const WET_EYE: Record<string, THREE.Vector3> = {
 };
 const VERTEX_LIT = ["Small", "People", "Trees", "Sign", "ThinM", "ThinH", "Beacon"] as const;
 
-/** Position in the section, in stops: 0 skyline, 1 market, 2 hospital. Negative while diving in. */
+/** Position in the journey, in stops (see route.ts). Negative while diving in. */
 export type CityProgress = RefObject<number>;
 
 async function loadAtlas(name: string) {
@@ -36,9 +41,24 @@ async function loadAtlas(name: string) {
   return map;
 }
 
-type CityProps = { progress: CityProgress; shot: RefObject<OpenShot>; onReady: () => void; onFail: () => void };
+type CityProps = {
+  progress: CityProgress;
+  shot: RefObject<OpenShot>;
+  signal: RefObject<Signal>;
+  /** The page's terminal, laid over the monitor at OutFindr. */
+  screen: RefObject<HTMLElement | null>;
+  onReady: () => void;
+  onFail: () => void;
+};
 
-function City({ progress, shot, onReady, onFail }: CityProps) {
+/** Heading of the sun: over the city for the hill, then where the room's window will find it. */
+const sunAt = (at: number, sun: THREE.Vector3) => {
+  const heading = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(52, 117, THREE.MathUtils.smoothstep(at, 9, SEAM)));
+  const height = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(1.5, 13, THREE.MathUtils.smoothstep(at, 9, SEAM)));
+  sun.set(Math.cos(heading) * Math.cos(height), Math.sin(height), -Math.sin(heading) * Math.cos(height));
+};
+
+function City({ progress, shot, signal, screen, onReady, onFail }: CityProps) {
   const { gl, scene, camera } = useThree();
   const model = useGLTF(`${BASE}/city.glb${VERSION}`, "/models/room/draco/");
   const kit = useGLTF(`${BASE}/streets.glb${VERSION}`, "/models/room/draco/");
@@ -46,6 +66,9 @@ function City({ progress, shot, onReady, onFail }: CityProps) {
   const world = useRef<THREE.Group>(null);
   const pointer = useRef({ x: 0, y: 0, ex: 0, ey: 0 });
   const eased = useRef<number | null>(null);
+  const now = useRef(-2);
+  /** How many of the later scenes may load: each waits for the one before it. */
+  const [scenes, setScenes] = useState(0);
 
   useEffect(() => {
     const move = (event: PointerEvent) => {
@@ -77,7 +100,13 @@ function City({ progress, shot, onReady, onFail }: CityProps) {
     };
   }, [gl, onFail]);
 
-  const shared = useMemo(() => ({ uTime: { value: 0 } }), []);
+  const shared = useMemo(() => ({ uTime: { value: 0 }, uDawn: { value: 0 }, uSun: { value: new THREE.Vector3(0.6, 0.03, -0.8) } }), []);
+  const next = useCallback(() => {
+    whenStill(() => {
+      // Compiled off screen, so nothing hitches when the camera arrives.
+      gl.compileAsync(scene, camera).catch(() => {}).finally(() => setScenes((count) => count + 1));
+    });
+  }, [gl, scene, camera]);
 
   const streets = useMemo(() => {
     if (!maps) return null;
@@ -265,6 +294,7 @@ function City({ progress, shot, onReady, onFail }: CityProps) {
         if (cover.current) cover.current.visible = true;
         gl.render(scene, camera);
         onReady();
+        setScenes(1);
       });
     };
     // Shaders compile in the background first, so that frame is short.
@@ -277,27 +307,40 @@ function City({ progress, shot, onReady, onFail }: CityProps) {
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
-    const goal = progress.current ?? -2;
+    // Until the room is ready the camera waits in the sky just before it.
+    const goal = Math.min(progress.current ?? -2, scenes > 4 ? LAST_STOP : SEAM - 0.001);
     const before = eased.current;
     const at = before === null || Math.abs(goal - before) > 1.6 ? goal : THREE.MathUtils.damp(before, goal, 9, delta);
-    eased.current = at;
+    eased.current = now.current = at;
     const p = pointer.current;
     p.ex = THREE.MathUtils.damp(p.ex, p.x, 2.6, delta);
     p.ey = THREE.MathUtils.damp(p.ey, p.y, 2.6, delta);
     const aspect = state.size.width / state.size.height;
     shared.uTime.value += delta;
+    // Blue hour over the hill, and the sun is up by the time the camera is home.
+    shared.uDawn.value = 0.55 * ease(8.15, 9, at) + 0.45 * ease(9.02, 9.8, at);
+    sunAt(at, shared.uSun.value);
 
     // -1 the clouds begin to gather, -0.55 nothing else is visible, -0.1 they are gone.
     const fall = THREE.MathUtils.clamp((at + 1) / 0.92, 0, 1);
     clouds.uniforms.uFall.value = fall;
     clouds.uniforms.uAspect.value = aspect;
     if (cover.current) cover.current.visible = fall > 0 && fall < 1;
-    if (world.current) world.current.visible = fall > 0.44;
-    travel(state.camera as THREE.PerspectiveCamera, -0.7 + ease(-0.7, 0.02, at) * 0.7 + Math.max(at, 0), aspect, p.ex, p.ey);
-    focus(state.camera as THREE.PerspectiveCamera, shot.current, state.size.width >= 1024, aspect, p.ex, p.ey, delta);
+    const outdoors = at < SEAM;
+    if (world.current) world.current.visible = fall > 0.44 && outdoors;
+    // People and stalls are too small to see from the hill.
+    if (landmarks) for (const name of ["People", "Small"]) landmarks.getObjectByName(name)!.visible = at < 7.2;
+    const lens = state.camera as THREE.PerspectiveCamera;
+    if (outdoors) {
+      const wide = state.size.width >= 1024;
+      travel(lens, -0.7 + ease(-0.7, 0.02, at) * 0.7 + Math.max(at, 0), aspect, p.ex, p.ey, wide, signal.current.aim * ease(8.8, 9, at) * (1 - ease(9, 9.2, at)));
+      focus(lens, shot.current, wide, aspect, p.ex, p.ey, delta);
+    } else {
+      roomCamera(lens, at, aspect, p.ex, p.ey);
+    }
     if (city) (city.lights.material as THREE.ShaderMaterial).uniforms.uScale.value =
       (state.size.height * state.gl.getPixelRatio()) / 0.73;
-  });
+  }, -1);
 
   return (
     <>
@@ -312,6 +355,10 @@ function City({ progress, shot, onReady, onFail }: CityProps) {
         ) : null}
         {landmarks ? <primitive object={landmarks} /> : null}
       </group>
+      <Suspense fallback={null}>{scenes > 0 ? <Metro air={shared} now={now} onReady={next} /> : null}</Suspense>
+      <Suspense fallback={null}>{scenes > 1 ? <Office air={shared} now={now} screen={screen} onReady={next} /> : null}</Suspense>
+      <Suspense fallback={null}>{scenes > 2 ? <Hill air={shared} now={now} signal={signal} onReady={next} /> : null}</Suspense>
+      <Suspense fallback={null}>{scenes > 3 ? <HomeRoom air={shared} now={now} onReady={next} /> : null}</Suspense>
       <mesh ref={cover} material={clouds} frustumCulled={false} renderOrder={10}>
         <planeGeometry args={[2, 2]} />
       </mesh>
@@ -329,7 +376,8 @@ export default function CityCanvas({ hostRef, onLost, ...city }: CityCanvasProps
     if (!host) return;
     let onScreen = false;
     const sync = () => setActive(onScreen && document.visibilityState === "visible");
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
       onScreen = Boolean(entry?.isIntersecting);
       sync();
     });

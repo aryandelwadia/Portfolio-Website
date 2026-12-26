@@ -6,9 +6,9 @@ import { Component, useCallback, useEffect, useRef, useState, type ReactNode } f
 import { ArrowLeft, ArrowRight, Lamp, Scan } from "lucide-react";
 import type { RoomFocus } from "@/components/three/HeroRoomScene";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { usePortfolioReady } from "@/hooks/usePortfolioReady";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { cn } from "@/lib/cn";
+import { heroLoaded, heroStillLoaded } from "@/lib/heroLoad";
 
 const HeroRoomScene = dynamic(() => import("@/components/three/HeroRoomScene"), {
   ssr: false,
@@ -57,7 +57,6 @@ type HeroRoomProps = {
 };
 
 export function HeroRoom({ focus, onFocusChange, flight }: HeroRoomProps) {
-  const ready = usePortfolioReady();
   const reduced = useReducedMotion();
   const isDesktop = useMediaQuery("(min-width: 768px)");
 
@@ -70,17 +69,38 @@ export function HeroRoom({ focus, onFocusChange, flight }: HeroRoomProps) {
   const [visible, setVisible] = useState(true);
   const [live, setLive] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [still, setStill] = useState(false);
   const [lampsOn, setLampsOn] = useState(true);
 
-  const allow3d = isDesktop && !reduced && ready && !failed;
+  const allow3d = isDesktop && !reduced && !failed;
   const interactive = allow3d && live;
 
-  const handleReady = useCallback(() => setLive(true), []);
+  const handleReady = useCallback(() => {
+    setLive(true);
+    heroLoaded();
+  }, []);
+  const handleStill = useCallback(() => {
+    setStill(true);
+    heroStillLoaded();
+  }, []);
   const handleFail = useCallback(() => {
     setFailed(true);
     setLive(false);
     onFocusChange(null);
+    heroLoaded();
   }, [onFocusChange]);
+
+  // Phones and reduced motion only get the still, so there the hero is loaded once that is.
+  useEffect(() => {
+    if (!still) return;
+    const scene = window.matchMedia("(min-width: 768px) and (prefers-reduced-motion: no-preference)");
+    const sync = () => {
+      if (!scene.matches) heroLoaded();
+    };
+    sync();
+    scene.addEventListener("change", sync);
+    return () => scene.removeEventListener("change", sync);
+  }, [still]);
 
   useEffect(() => {
     if (!allow3d) {
@@ -94,8 +114,8 @@ export function HeroRoom({ focus, onFocusChange, flight }: HeroRoomProps) {
     if (!node) return;
     let onScreen = true;
     const sync = () => setVisible(onScreen && document.visibilityState === "visible");
-    const io = new IntersectionObserver(([entry]) => {
-      onScreen = Boolean(entry?.isIntersecting);
+    const io = new IntersectionObserver((entries) => {
+      onScreen = Boolean(entries[entries.length - 1]?.isIntersecting);
       sync();
     });
     io.observe(node);
@@ -131,7 +151,8 @@ export function HeroRoom({ focus, onFocusChange, flight }: HeroRoomProps) {
         <div className="absolute inset-0" aria-hidden>
           <SceneBoundary onError={handleFail}>
             <HeroRoomScene
-              active={visible}
+              // Draws its first frames even off screen: the loader waits for them.
+              active={visible || !live}
               focus={focus}
               lampsOn={lampsOn}
               anchor={anchorRef}
@@ -150,6 +171,8 @@ export function HeroRoom({ focus, onFocusChange, flight }: HeroRoomProps) {
           fill
           priority
           sizes="(max-width: 767px) 170vh, 100vw"
+          onLoad={handleStill}
+          onError={handleStill}
           className={cn(
             "pointer-events-none object-cover object-[38%_50%] transition-opacity duration-1000 md:object-center",
             interactive ? "opacity-0" : "opacity-100",

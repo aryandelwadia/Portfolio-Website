@@ -1,0 +1,2 @@
+Technology logos: Devicon v2.16.0 (devicon.dev), MIT licence. The logos are trademarks of their owners. React uses the darker blue react.dev shows on light backgrounds.
+dsa.svg and ml.svg were drawn for this site.

@@ -7,7 +7,7 @@ export type Social = {
 export type SkillGroup = {
   title: string;
   description: string;
-  skills: string[];
+  logos: { name: string; icon: string }[];
 };
 
 export type ProjectFeature = {

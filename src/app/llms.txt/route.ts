@@ -17,7 +17,6 @@ function leetCodeSocial() {
 export function GET() {
   const base = siteConfig.url;
   const outfindr = experience.find((item) => item.id === "outfindr");
-  const codevale = experience.find((item) => item.id === "codevale");
 
   const projectBlocks = projects
     .map((project) => {
@@ -46,7 +45,7 @@ export function GET() {
 - [About](${base}/#about): Delivery practice across discovery, architecture, build, and iteration.
 - [Projects](${base}/#projects): Featured work including FreshEats (MERN grocery marketplace) and MediSync (hospital management system).
 - [Skills](${base}/#skills): Languages, frontend, backend, and core engineering skills.
-- [Experience](${base}/#experience): ${outfindr ? `${outfindr.company} (${outfindr.role}, ${outfindr.period})` : "Current role"} and ${codevale ? `${codevale.company} (${codevale.role}, ${codevale.period})` : "prior internship"}.
+- [Experience](${base}/#experience): ${outfindr ? `${outfindr.company} (${outfindr.role}, ${outfindr.period})` : "Current role"}.
 - [Contact](${base}/#contact): Open to developer roles and collaboration.
 
 ## Featured projects

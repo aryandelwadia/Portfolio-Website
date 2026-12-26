@@ -4,6 +4,9 @@ import { Suspense, useCallback, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import { usePortfolioReady } from "@/hooks/usePortfolioReady";
+import { heroCodeLoaded, heroFileLoaded } from "@/lib/heroLoad";
+import { coverFov, flightCurve, HOME_VIEW, v } from "@/components/three/room/flight";
 
 /** Room is modelled and lit in Blender; its lighting is baked into the atlases. */
 const BASE = "/models/room";
@@ -17,41 +20,34 @@ const NODE_BY_ATLAS: Record<(typeof ATLASES)[number], string> = {
   "rug-read": "Rug_read",
 };
 
+const DAY_URLS = ATLASES.map((name) => `${BASE}/day-${name}.webp`);
+const VIEW_URLS = ["exterior", "screen-left", "screen-right"].map((name) => `${BASE}/${name}.webp`);
+
+// Tell the loader about each file, and fetch them all at once instead of one group after another.
+if (typeof window !== "undefined") {
+  const manager = THREE.DefaultLoadingManager;
+  const previous = manager.onProgress;
+  manager.onProgress = (url, loaded, total) => {
+    previous?.(url, loaded, total);
+    heroFileLoaded(url);
+  };
+  heroCodeLoaded();
+  useGLTF.preload(`${BASE}/room.glb`, `${BASE}/draco/`);
+  useLoader.preload(THREE.TextureLoader, DAY_URLS);
+  useLoader.preload(THREE.TextureLoader, VIEW_URLS);
+}
+
 export type RoomFocus = "desk" | "shelf" | null;
 export type AnchorRef = React.RefObject<HTMLElement | null>;
 
-/** Blender (x, y, z-up) to three (x, y-up, z). */
-const v = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y);
-
 const VIEWS = {
-  home: { position: v(4.98, 0.2, 1.55), target: v(1.8, 4.2, 1.08), lens: 20, sway: 1 },
+  home: HOME_VIEW,
   desk: { position: v(3.4, 4.22, 1.6), target: v(4.1, 6.15, 1.0), lens: 24, sway: 0.3 },
   shelf: { position: v(3.42, 3.42, 1.36), target: v(1.1, 5.72, 0.96), lens: 25, sway: 0.4 },
 };
 
 /** Where the "Explore the room" button floats: in front of the window. */
 const EXPLORE_ANCHOR = v(2.0, 6.0, 1.62);
-
-/**
- * Flight out of the window, driven by scroll. Each row: position (Blender axes),
- * heading and tilt in degrees, lens. Rows sit at the scroll positions in FLIGHT_AT.
- */
-const FLIGHT_AT = [0, 0.35, 0.6, 0.72, 0.86, 1, 1.7];
-const FLIGHT_ROWS = [
-  [4.98, 0.2, 1.55, 128.5, -5.26, 20],
-  [3.5, 3.1, 1.5, 126, -3, 21.5],
-  [2.2, 5.35, 1.46, 125, 0, 27],
-  [1.62, 6.5, 1.46, 125, 1, 30],
-  [0.7, 7.9, 1.9, 125, 12, 34],
-  [-0.6, 10, 4, 125, 34, 36],
-  [-3.6, 14.3, 7.6, 125, 36, 36],
-];
-const flightCurve = new THREE.CubicInterpolant(
-  new Float32Array(FLIGHT_AT),
-  new Float32Array(FLIGHT_ROWS.flat()),
-  6,
-  new Float32Array(6),
-);
 
 const STAR_COUNT = 2400;
 
@@ -99,16 +95,6 @@ const starFragment = /* glsl */ `
     gl_FragColor = vec4(mix(vec3(0.78, 0.87, 1.0), vec3(1.0, 0.95, 0.88), fract(vSize * 7.3)), a * uOpacity);
   }
 `;
-
-const FILM_WIDTH = 36;
-const RENDER_ASPECT = 16 / 9;
-
-/** Same crop as `object-fit: cover` on the 16:9 poster, so the hand-over is seamless. */
-function coverFov(lens: number, aspect: number) {
-  const halfWidth = FILM_WIDTH / 2 / lens;
-  const halfHeight = halfWidth / Math.max(aspect, RENDER_ASPECT);
-  return THREE.MathUtils.radToDeg(2 * Math.atan(halfHeight));
-}
 
 const bakedVertex = /* glsl */ `
   varying vec2 vUv;
@@ -321,15 +307,9 @@ function Room({ focus, lampsOn, anchor, onReady, flight }: RoomProps) {
   const camera3d = useThree((state) => state.camera);
   const maxAnisotropy = useThree((state) => state.gl.capabilities.getMaxAnisotropy());
   const { scene } = useGLTF(`${BASE}/room.glb`, `${BASE}/draco/`);
-  const day = useLoader(
-    THREE.TextureLoader,
-    ATLASES.map((name) => `${BASE}/day-${name}.webp`),
-  );
-  const [exterior, screenLeft, screenRight] = useLoader(THREE.TextureLoader, [
-    `${BASE}/exterior.webp`,
-    `${BASE}/screen-left.webp`,
-    `${BASE}/screen-right.webp`,
-  ]);
+  const day = useLoader(THREE.TextureLoader, DAY_URLS);
+  const [exterior, screenLeft, screenRight] = useLoader(THREE.TextureLoader, VIEW_URLS);
+  const entered = usePortfolioReady();
   const clockTexture = useClockTexture(screenRight.image as CanvasImageSource);
 
   const nightLoaded = useRef(false);
@@ -458,15 +438,20 @@ function Room({ focus, lampsOn, anchor, onReady, flight }: RoomProps) {
     };
     loadNight.current = load;
     if (lampTarget.current === 1) load();
-    const warmUp = window.setTimeout(() => {
-      gl.compile(scene3d, camera3d);
-      load();
-    }, 1200);
     return () => {
       cancelled = true;
-      window.clearTimeout(warmUp);
     };
-  }, [baked, gl, scene3d, camera3d]);
+  }, [baked, gl]);
+
+  // Prepare the flight once the headline has settled, so the reveal stays smooth.
+  useEffect(() => {
+    if (!entered) return;
+    const warmUp = window.setTimeout(() => {
+      gl.compile(scene3d, camera3d);
+      loadNight.current?.();
+    }, 1800);
+    return () => window.clearTimeout(warmUp);
+  }, [entered, gl, scene3d, camera3d]);
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);

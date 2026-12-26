@@ -97,8 +97,8 @@ export default function AboutCanvas({ sectionRef, phasesRef, hostRef, onEarth }:
     let onScreen = false;
     const sync = () => setActive(onScreen && document.visibilityState === "visible");
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        onScreen = Boolean(entry?.isIntersecting);
+      (entries) => {
+        onScreen = Boolean(entries[entries.length - 1]?.isIntersecting);
         sync();
       },
       { rootMargin: "12% 0px" },

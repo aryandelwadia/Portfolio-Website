@@ -1,521 +1,212 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import gsap from "gsap";
-import { useReducedMotion } from "@/hooks/useReducedMotion";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import {
   SIGNATURE_ASPECT,
   SIGNATURE_GLYPHS,
   SIGNATURE_VIEWBOX,
 } from "@/components/effects/signaturePaths";
+import { cn } from "@/lib/cn";
+import { enterPortfolio, heroLoaded, heroProgress, subscribeHeroLoad } from "@/lib/heroLoad";
+import { heroFont } from "@/sections/hero/heroFont";
 
-type Phase = "loading" | "signature" | "done";
+/**
+ * The hero's own view, rendered with its lamps coming on in turn: window only, desk, reading
+ * corner, bedsides, then the ceiling, which is the hero itself. `at` is the percentage that
+ * switches each one on.
+ */
+const LIGHTS = [
+  { src: "/models/room/wake-0.webp", at: 0 },
+  { src: "/models/room/wake-1.webp", at: 25 },
+  { src: "/models/room/wake-2.webp", at: 50 },
+  { src: "/models/room/wake-3.webp", at: 75 },
+  { src: "/models/room/poster.webp", at: 100 },
+] as const;
 
+/** Percent per second: slow enough to see each lamp, and never quite still near the target. */
+const FASTEST = 62;
+const SLOWEST = 10;
+/** Let the visitor in with the still picture if nothing at all arrives for this long. */
+const STALL_MS = 20000;
 const CLIP_PAD = 6;
 
-const WRITE = {
-  settle: 0.15,
-  stagger: 0.07,
-  baseDur: 0.26,
-  widthDur: 0.3,
-  hold: 0.22,
-  exitSig: 0.45,
-  exitWipe: 0.5,
-} as const;
+const SCROLL_KEYS = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "]);
 
-function useLoadProgress(enabled: boolean) {
-  const [progress, setProgress] = useState(0);
-  const [done, setDone] = useState(false);
+/** loading, then "lit" (100, ceiling on), "open" (page revealed underneath), "gone". */
+type Phase = "loading" | "lit" | "open" | "gone";
+
+/** The room lights up as the hero loads. It reaches 100 when the hero is drawn behind it. */
+export function PageLoader() {
+  const [phase, setPhase] = useState<Phase>("loading");
+  const [lit, setLit] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const numberRef = useRef<HTMLSpanElement>(null);
+  const clipRefs = useRef<(SVGRectElement | null)[]>([]);
 
   useEffect(() => {
-    if (!enabled) {
-      setProgress(100);
-      setDone(true);
+    if (rootRef.current) rootRef.current.style.animation = "none";
+    // Pages without the hero, such as the 404, have nothing to wait for.
+    if (!document.getElementById("home")) {
+      enterPortfolio();
+      setPhase("gone");
       return;
     }
 
-    let cancelled = false;
-    let target = 8;
-    let current = 0;
+    let stall = 0;
+    const watch = () => {
+      window.clearTimeout(stall);
+      stall = window.setTimeout(heroLoaded, STALL_MS);
+    };
+    watch();
+    const unsubscribe = subscribeHeroLoad(watch);
+
+    let shown = 0;
+    let last = performance.now();
     let raf = 0;
+    const tick = (now: number) => {
+      const delta = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      const target = heroProgress();
+      const speed = Math.min(FASTEST, Math.max(SLOWEST, (target - shown) * 4));
+      shown = Math.min(target, shown + speed * delta);
 
-    const tick = () => {
-      if (cancelled) return;
-      current += (target - current) * 0.05;
-      if (Math.abs(target - current) < 0.15) current = target;
-      const next = Math.min(100, Math.round(current));
-      setProgress((prev) => (prev === next ? prev : next));
-      if (current < 100 || target < 100) {
-        raf = requestAnimationFrame(tick);
-      } else {
-        setProgress(100);
-        window.setTimeout(() => {
-          if (!cancelled) setDone(true);
-        }, 320);
-      }
+      const percent = Math.floor(shown);
+      if (numberRef.current) numberRef.current.textContent = String(percent);
+      rootRef.current?.setAttribute("aria-valuenow", String(percent));
+      setLit(LIGHTS.filter((light) => shown >= light.at).length - 1);
+      const pen = (shown / 100) * SIGNATURE_GLYPHS.length;
+      SIGNATURE_GLYPHS.forEach((glyph, index) => {
+        const drawn = Math.min(1, Math.max(0, pen - index));
+        const width = (glyph.maxX - glyph.minX + CLIP_PAD * 2) * drawn;
+        clipRefs.current[index]?.setAttribute("width", width.toFixed(1));
+      });
+
+      if (shown >= 100) setPhase("lit");
+      else raf = requestAnimationFrame(tick);
     };
-
-    const bump = (value: number) => {
-      target = Math.max(target, Math.min(100, value));
-    };
-
-    const onReadyState = () => {
-      if (document.readyState === "interactive") bump(45);
-      if (document.readyState === "complete") bump(92);
-    };
-
-    const images = Array.from(document.images);
-    const total = Math.max(images.length, 1);
-    let loaded = 0;
-
-    const onImageSettled = () => {
-      loaded += 1;
-      bump(45 + Math.round((loaded / total) * 40));
-    };
-
-    images.forEach((img) => {
-      if (img.complete) {
-        onImageSettled();
-        return;
-      }
-      img.addEventListener("load", onImageSettled, { once: true });
-      img.addEventListener("error", onImageSettled, { once: true });
-    });
-
-    onReadyState();
-    document.addEventListener("readystatechange", onReadyState);
-    window.addEventListener("load", () => bump(100));
-
-    const safety = window.setTimeout(() => bump(100), 4800);
-    const pulse = window.setInterval(() => {
-      if (target < 88) bump(target + 2);
-    }, 520);
-
     raf = requestAnimationFrame(tick);
 
     return () => {
-      cancelled = true;
       cancelAnimationFrame(raf);
-      clearTimeout(safety);
-      clearInterval(pulse);
-      document.removeEventListener("readystatechange", onReadyState);
+      window.clearTimeout(stall);
+      unsubscribe();
     };
-  }, [enabled]);
-
-  return { progress, done };
-}
-
-type BootLine = {
-  at: number;
-  prompt: string;
-  text: string;
-  tone: "cmd" | "ok" | "ready";
-};
-
-const BOOT_LINES: BootLine[] = [
-  { at: 0, prompt: "$", text: "boot portfolio --user aryan", tone: "cmd" },
-  { at: 18, prompt: ">", text: "mounting /projects", tone: "ok" },
-  { at: 36, prompt: ">", text: "loading /experience", tone: "ok" },
-  { at: 54, prompt: ">", text: "compiling /skills", tone: "ok" },
-  { at: 72, prompt: ">", text: "syncing /ideas", tone: "ok" },
-  {
-    at: 90,
-    prompt: "\u2713",
-    text: "systems online",
-    tone: "ready",
-  },
-];
-
-function progressBar(percent: number, width = 22) {
-  const clamped = Math.min(100, Math.max(0, percent));
-  const filled = Math.min(
-    width,
-    Math.max(0, Math.round((clamped / 100) * width)),
-  );
-  return "\u2588".repeat(filled) + "\u2591".repeat(width - filled);
-}
-
-type TerminalLoaderProps = {
-  progress: number;
-};
-
-function TerminalLoader(props: TerminalLoaderProps) {
-  const progress = props.progress;
-  const visible = BOOT_LINES.filter((line) => progress >= line.at);
-  const active = visible[visible.length - 1];
-  const activeText = active ? active.text : "";
-  const activeKey = active ? String(active.at) + ":" + activeText : "";
-  const [typed, setTyped] = useState("");
+  }, []);
 
   useEffect(() => {
-    if (!activeText) return;
-    setTyped("");
-    let i = 0;
-    let timer = 0;
-    const tick = () => {
-      i += 1;
-      setTyped(activeText.slice(0, i));
-      if (i < activeText.length) {
-        timer = window.setTimeout(tick, 22 + Math.random() * 28);
-      }
-    };
-    timer = window.setTimeout(tick, 80);
+    if (phase === "loading" || phase === "gone") return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(
+      () => {
+        if (phase === "lit") enterPortfolio();
+        setPhase(phase === "lit" ? "open" : "gone");
+      },
+      reduced ? 150 : phase === "lit" ? 1000 : 700,
+    );
     return () => window.clearTimeout(timer);
-  }, [activeKey, activeText]);
+  }, [phase]);
 
+  // Hold the page still without hiding the scrollbar, which would shift the picture.
+  const holding = phase === "loading" || phase === "lit";
   useEffect(() => {
-    if (progress >= 100 && activeText) setTyped(activeText);
-  }, [progress, activeText]);
-
-  return (
-    <div className="relative w-full max-w-[min(94vw,34rem)] px-4">
-      <div className="overflow-hidden rounded-xl border border-white/[0.12] bg-black shadow-[0_24px_80px_rgba(0,0,0,0.85)]">
-        <div className="flex items-center gap-3 border-b border-white/[0.08] bg-[#111] px-4 py-2.5">
-          <div className="flex items-center gap-1.5" aria-hidden>
-            <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-            <span className="size-2.5 rounded-full bg-[#febc2e]" />
-            <span className="size-2.5 rounded-full bg-[#28c840]" />
-          </div>
-          <p className="min-w-0 truncate font-mono text-[11px] tracking-wide text-[#7a7a7a]">
-            aryan@portfolio — boot.sh
-          </p>
-        </div>
-
-        <div className="overflow-hidden px-4 py-5 font-mono text-[12.5px] leading-relaxed text-[#c8c8c8] sm:px-5 sm:py-6 sm:text-[13.5px]">
-          <div className="space-y-1.5">
-            {visible.map((line) => {
-              const isActive = line === active;
-              const shown = isActive ? typed : line.text;
-              const toneClass =
-                line.tone === "cmd"
-                  ? "text-[#e8e6e3]"
-                  : line.tone === "ready"
-                    ? "text-[var(--accent-soft)]"
-                    : "text-[#9ca3af]";
-              const promptClass =
-                line.tone === "ready"
-                  ? "text-[#28c840]"
-                  : line.tone === "cmd"
-                    ? "text-[var(--accent)]"
-                    : "text-[#5c5c5c]";
-
-              return (
-                <motion.p
-                  key={line.at}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className={"flex gap-2 " + toneClass}
-                >
-                  <span className={"shrink-0 " + promptClass}>{line.prompt}</span>
-                  <span className="min-w-0">
-                    {shown}
-                    {isActive ? (
-                      <span
-                        className="terminal-caret ml-0.5 inline-block h-[1.05em] w-[0.55em] translate-y-[0.12em] bg-[var(--accent)] align-baseline"
-                        aria-hidden
-                      />
-                    ) : null}
-                  </span>
-                  {!isActive && line.tone === "ok" ? (
-                    <span className="ml-auto shrink-0 text-[#28c840]">ok</span>
-                  ) : null}
-                </motion.p>
-              );
-            })}
-          </div>
-
-          <div className="mt-5 border-t border-white/[0.06] pt-4">
-            <div className="flex items-center justify-between gap-3 text-[11px] uppercase tracking-[0.18em] text-[#6b6b6b]">
-              <span>progress</span>
-              <span className="tabular-nums text-[var(--accent-soft)]">
-                {String(progress).padStart(2, "0")}%
-              </span>
-            </div>
-            <p className="mt-2 tracking-tight text-white" aria-hidden>
-              [{progressBar(progress)}]
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SignatureStage({
-  reduced,
-  onComplete,
-}: {
-  reduced: boolean;
-  onComplete: () => void;
-}) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const sigRef = useRef<SVGSVGElement>(null);
-  const clipRectsRef = useRef<(SVGRectElement | null)[]>([]);
-  const strokeRefs = useRef<(SVGPathElement | null)[]>([]);
-  const completedRef = useRef(false);
-
-  const complete = useCallback(() => {
-    if (completedRef.current) return;
-    completedRef.current = true;
-    onComplete();
-  }, [onComplete]);
-
-  useEffect(() => {
-    const root = rootRef.current;
-    const sig = sigRef.current;
-    if (!root || !sig) {
-      complete();
-      return;
-    }
-
-    if (reduced) {
-      gsap.set(sig, { opacity: 1 });
-      SIGNATURE_GLYPHS.forEach((glyph, index) => {
-        const clip = clipRectsRef.current[index];
-        if (clip) {
-          gsap.set(clip, {
-            attr: { width: glyph.maxX - glyph.minX + CLIP_PAD * 2 },
-          });
-        }
-      });
-      const tween = gsap.to(root, {
-        opacity: 0,
-        duration: 0.15,
-        onComplete: complete,
-      });
-      return () => {
-        tween.kill();
-      };
-    }
-
-    gsap.set(sig, {
-      opacity: 1,
-      visibility: "visible",
-      scale: 0.985,
-      transformOrigin: "50% 55%",
-    });
-
-    SIGNATURE_GLYPHS.forEach((_, index) => {
-      const stroke = strokeRefs.current[index];
-      const clip = clipRectsRef.current[index];
-      if (stroke) {
-        const len = Math.max(stroke.getTotalLength(), 1);
-        gsap.set(stroke, {
-          strokeDasharray: len,
-          strokeDashoffset: len,
-          opacity: 1,
-          visibility: "visible",
-        });
-      }
-      if (clip) gsap.set(clip, { attr: { width: 0 } });
-    });
-
-    const tl = gsap.timeline({
-      defaults: { ease: "sine.inOut" },
-      onComplete: complete,
-    });
-
-    tl.to({}, { duration: WRITE.settle });
-    tl.to(
-      sig,
-      { scale: 1, duration: WRITE.settle + 1.35, ease: "sine.out" },
-      WRITE.settle,
-    );
-
-    SIGNATURE_GLYPHS.forEach((glyph, index) => {
-      const fullW = glyph.maxX - glyph.minX + CLIP_PAD * 2;
-      const startAt = WRITE.settle + 0.04 + index * WRITE.stagger;
-      const drawDur =
-        WRITE.baseDur + ((glyph.maxX - glyph.minX) / 602) * WRITE.widthDur;
-      const stroke = strokeRefs.current[index];
-      const clip = clipRectsRef.current[index];
-
-      if (stroke) {
-        tl.to(
-          stroke,
-          { strokeDashoffset: 0, duration: drawDur, ease: "sine.inOut" },
-          startAt,
-        );
-      }
-      if (clip) {
-        tl.to(
-          clip,
-          {
-            attr: { width: fullW },
-            duration: drawDur * 0.92,
-            ease: "sine.out",
-          },
-          startAt + 0.03,
-        );
-      }
-      if (stroke) {
-        tl.to(
-          stroke,
-          { opacity: 0, duration: 0.18, ease: "sine.in" },
-          startAt + drawDur * 0.75,
-        );
-      }
-    });
-
-    tl.to({}, { duration: WRITE.hold });
-    tl.to(
-      sig,
-      {
-        scale: 1.04,
-        y: -12,
-        opacity: 0,
-        duration: WRITE.exitSig,
-        ease: "power2.inOut",
-      },
-      "-=0.02",
-    );
-    tl.to(
-      root,
-      {
-        clipPath: "inset(0 0 100% 0)",
-        duration: WRITE.exitWipe,
-        ease: "power2.inOut",
-      },
-      "-=0.4",
-    );
-
-    const failsafe = window.setTimeout(complete, 6000);
-
-    return () => {
-      window.clearTimeout(failsafe);
-      tl.kill();
+    if (!holding) return;
+    const block = (event: Event) => {
+      if (event instanceof KeyboardEvent && !SCROLL_KEYS.has(event.key)) return;
+      if (event instanceof WheelEvent && event.ctrlKey) return;
+      if (event.cancelable) event.preventDefault();
+      event.stopImmediatePropagation();
     };
-  }, [complete, reduced]);
+    const options = { passive: false, capture: true } as const;
+    const events = ["wheel", "touchmove", "keydown"] as const;
+    events.forEach((name) => window.addEventListener(name, block, options));
+    return () => events.forEach((name) => window.removeEventListener(name, block, options));
+  }, [holding]);
+
+  if (phase === "gone") return null;
 
   return (
     <div
       ref={rootRef}
-      className="absolute inset-0 flex items-center justify-center text-[var(--accent)]"
-      style={{ clipPath: "inset(0 0 0% 0)" }}
-    >
-      <div className="flex w-full max-w-[min(92vw,42rem)] items-center justify-center px-6">
-        <svg
-          ref={sigRef}
-          viewBox={SIGNATURE_VIEWBOX}
-          className="h-auto w-full will-change-transform"
-          style={{ aspectRatio: `${SIGNATURE_ASPECT}`, opacity: 0 }}
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <title>Aryan Delawadia</title>
-          <defs>
-            {SIGNATURE_GLYPHS.map((glyph, index) => (
-              <clipPath key={`c-${index}`} id={`sig-stage-clip-${index}`}>
-                <rect
-                  ref={(el) => {
-                    clipRectsRef.current[index] = el;
-                  }}
-                  x={glyph.minX - CLIP_PAD}
-                  y={glyph.minY - CLIP_PAD}
-                  width={0}
-                  height={glyph.maxY - glyph.minY + CLIP_PAD * 2}
-                />
-              </clipPath>
-            ))}
-          </defs>
-          {SIGNATURE_GLYPHS.map((glyph, index) => (
-            <g key={`g-${index}`}>
-              <path
-                ref={(el) => {
-                  strokeRefs.current[index] = el;
-                }}
-                d={glyph.d}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                vectorEffect="non-scaling-stroke"
-                opacity={0}
-              />
-              <path
-                d={glyph.d}
-                fill="currentColor"
-                clipPath={`url(#sig-stage-clip-${index})`}
-              />
-            </g>
-          ))}
-        </svg>
-      </div>
-    </div>
-  );
-}
-
-/** Loading → signature write → portfolio. One component, no session/event races. */
-export function PageLoader() {
-  const reduced = useReducedMotion();
-  const { progress, done } = useLoadProgress(!reduced);
-  const [phase, setPhase] = useState<Phase>("loading");
-  const announced = useRef(false);
-
-  useEffect(() => {
-    if (phase === "done") {
-      document.body.style.overflow = "";
-      return;
-    }
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [phase]);
-
-  useEffect(() => {
-    if (!done || phase !== "loading") return;
-    const t = window.setTimeout(() => {
-      setPhase(reduced ? "done" : "signature");
-    }, reduced ? 0 : 650);
-    return () => window.clearTimeout(t);
-  }, [done, phase, reduced]);
-
-  useEffect(() => {
-    if (phase !== "done" || announced.current) return;
-    announced.current = true;
-    document.body.style.overflow = "";
-    window.dispatchEvent(new Event("portfolio:ready"));
-  }, [phase]);
-
-  if (phase === "done") return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-[200] bg-black"
-      role="status"
-      aria-live="polite"
-      aria-busy={phase === "loading"}
-      aria-label={
-        phase === "loading" ? `Loading ${progress}%` : "Intro signature"
-      }
-    >
-      <AnimatePresence>
-        {phase === "loading" && (
-          <motion.div
-            key="loading"
-            className="absolute inset-0 flex flex-col items-center justify-center bg-black"
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{
-              duration: reduced ? 0 : 0.4,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-          >
-            <TerminalLoader progress={progress} />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {phase === "signature" && (
-        <SignatureStage
-          reduced={reduced}
-          onComplete={() => setPhase("done")}
-        />
+      role="progressbar"
+      aria-label="Loading"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={0}
+      className={cn(
+        "page-loader fixed inset-0 z-[200] overflow-hidden bg-black transition-opacity duration-700 ease-out motion-reduce:duration-150",
+        phase === "open" && "pointer-events-none opacity-0",
       )}
+    >
+      {/* Same box and crop as the hero, so the picture stays put when the loader leaves. */}
+      <div className="absolute inset-x-0 top-[76px] h-[calc(100svh-5rem)] overflow-hidden md:top-[88px] md:motion-safe:top-0 md:motion-safe:h-screen">
+        {LIGHTS.map((light, index) => (
+          <Image
+            key={light.src}
+            src={light.src}
+            alt=""
+            fill
+            priority={index === 0 || index === LIGHTS.length - 1}
+            loading={index === 0 || index === LIGHTS.length - 1 ? undefined : "eager"}
+            sizes="(max-width: 767px) 170vh, 100vw"
+            className={cn(
+              "object-cover object-[38%_50%] transition-opacity duration-[900ms] ease-out motion-reduce:transition-none md:object-center",
+              index <= lit ? "opacity-100" : "opacity-0",
+            )}
+          />
+        ))}
+        <div className="absolute inset-x-0 top-0 hidden h-40 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.82),rgba(0,0,0,0))] md:motion-safe:block" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.92)_0%,rgba(0,0,0,0.6)_20%,rgba(0,0,0,0.12)_40%,rgba(0,0,0,0)_54%)]" />
+
+        <div
+          aria-hidden
+          className="absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-[1400px] items-end justify-between gap-6 px-5 pb-8 md:px-8 lg:px-10"
+        >
+          <p
+            className={cn(
+              heroFont.className,
+              "overflow-hidden pr-[0.08em] text-[clamp(5.5rem,27vw,8rem)] leading-[0.86] tracking-[-0.05em] text-white md:text-[clamp(8rem,17vw,15rem)]",
+            )}
+          >
+            <span
+              ref={numberRef}
+              className={cn(
+                "block tabular-nums transition-transform delay-[350ms] duration-[650ms] ease-[cubic-bezier(0.7,0,0.84,0)] motion-reduce:transition-none",
+                phase !== "loading" && "-translate-y-[110%] motion-reduce:translate-y-0",
+              )}
+            >
+              0
+            </span>
+          </p>
+
+          <svg
+            viewBox={SIGNATURE_VIEWBOX}
+            style={{ aspectRatio: SIGNATURE_ASPECT }}
+            className={cn(
+              "w-[clamp(8.5rem,38vw,11rem)] shrink-0 text-[#ffd9a8] transition-opacity delay-[350ms] duration-500 md:w-[clamp(13rem,21vw,19rem)]",
+              phase !== "loading" && "opacity-0",
+            )}
+            fill="currentColor"
+          >
+            {SIGNATURE_GLYPHS.map((glyph, index) => (
+              <g key={index}>
+                <clipPath id={`loader-sign-${index}`}>
+                  <rect
+                    ref={(node) => {
+                      clipRefs.current[index] = node;
+                    }}
+                    x={glyph.minX - CLIP_PAD}
+                    y={glyph.minY - CLIP_PAD}
+                    width={0}
+                    height={glyph.maxY - glyph.minY + CLIP_PAD * 2}
+                  />
+                </clipPath>
+                <path d={glyph.d} clipPath={`url(#loader-sign-${index})`} />
+              </g>
+            ))}
+          </svg>
+        </div>
+      </div>
     </div>
   );
 }

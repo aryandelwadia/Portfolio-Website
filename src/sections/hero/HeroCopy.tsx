@@ -1,16 +1,11 @@
 "use client";
 
-import { Archivo_Black } from "next/font/google";
 import { motion } from "motion/react";
 import { profile } from "@/constants/portfolio";
 import { usePortfolioReady } from "@/hooks/usePortfolioReady";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { cn } from "@/lib/cn";
-
-const heroFont = Archivo_Black({
-  subsets: ["latin"],
-  weight: "400",
-});
+import { heroFont } from "@/sections/hero/heroFont";
 
 const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const LINES = ["Crafting code", "into experiences"] as const;

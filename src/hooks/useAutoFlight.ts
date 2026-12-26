@@ -92,6 +92,8 @@ export function useAutoFlight(enabled: boolean, screens: number) {
 
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      const field = (event.target as HTMLElement | null)?.closest?.("textarea");
+      if (field && field === document.activeElement && field.scrollHeight > field.clientHeight + 1) return;
       settle();
       const direction: Direction = event.deltaY > 0 ? 1 : -1;
       const size = Math.abs(event.deltaY);
@@ -117,6 +119,8 @@ export function useAutoFlight(enabled: boolean, screens: number) {
 
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      // Typing a message must move the text cursor, not the page.
+      if ((event.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]")) return;
       settle();
       const onControl = (event.target as HTMLElement | null)?.closest?.(
         "a, button, input, textarea, select",
