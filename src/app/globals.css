@@ -328,3 +328,50 @@ button {
   clip: auto;
   white-space: normal;
 }
+
+/* Scrolling still works; only the bars are hidden */
+html,
+body,
+.no-scrollbar {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Case study panel over the night city */
+html.lenis.lenis-stopped[data-reading]:not(.lenis-autoToggle) {
+  overflow: visible;
+}
+@keyframes case-in {
+  from { opacity: 0; transform: translateY(28px); }
+}
+@keyframes case-out {
+  to { opacity: 0; transform: translateY(20px); }
+}
+@keyframes case-next {
+  from { opacity: 0; transform: translateY(36px); }
+}
+@keyframes case-previous {
+  from { opacity: 0; transform: translateY(-36px); }
+}
+.case-in { animation: case-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s backwards; }
+.case-out { animation: case-out 0.35s ease-in forwards; pointer-events: none; }
+.case-next { animation: case-next 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.case-previous { animation: case-previous 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+
+/* If the scripts never arrive, the loader steps aside by itself. PageLoader cancels this. */
+@keyframes loader-give-up {
+  from,
+  to {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
+}
+
+.page-loader {
+  animation: loader-give-up 1ms linear 12s forwards;
+}

@@ -155,8 +155,7 @@ const jsonLd = {
           "@type": "SoftwareSourceCode",
           name: project.title,
           description: project.summary,
-          url: project.href,
-          codeRepository: project.href,
+          url: `${siteConfig.url}/#projects`,
           image: `${siteConfig.url}${project.image}`,
           programmingLanguage: project.stack,
           author: { "@id": personId },
@@ -173,10 +172,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       lang="en"
       className={`${bodyFont.variable} ${displayFont.variable} ${monoFont.variable}`}
     >
-      <head>
-        <link rel="preconnect" href="https://cdn.simpleicons.org" />
-        <link rel="dns-prefetch" href="https://cdn.simpleicons.org" />
-      </head>
       <body className="antialiased">
         <script
           type="application/ld+json"

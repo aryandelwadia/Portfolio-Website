@@ -1,0 +1,3 @@
+Earth surface: NASA Earth Observatory, Blue Marble Next Generation with topography, July 2004 (public domain).
+City lights: NASA Earth Observatory / NOAA, Black Marble 2016 (public domain), brightness extracted.
+Clouds, relief and water mask: Solar System Scope, https://www.solarsystemscope.com/textures (CC BY 4.0), resized, channels split and recompressed.

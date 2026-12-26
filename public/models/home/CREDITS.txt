@@ -1,0 +1,4 @@
+The way home: metro station, train, office, hill with radio dish, morning light in the room, and router. All modelled, lit and baked for this site in Blender.
+Concrete, brick and wood floor textures: Poly Haven (polyhaven.com), CC0, no credit required.
+People: made with MakeHuman / MPFB (makehumancommunity.org), whose bodies, clothes and hair are CC0, no credit required.
+Photographs of the Hyderabad Metro and the Stanford Dish were looked at while modelling; none is used here.

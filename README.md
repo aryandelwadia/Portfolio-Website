@@ -35,6 +35,9 @@ Configure EmailJS keys in `.env.local` so the contact form can send messages.
 | `npm run start` | Start production server |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript check |
+| `npm test` | Browser test of the production build (run `npm run build` first) |
+
+Every pull request runs these on GitHub (`.github/workflows/checks.yml`), plus a review of new dependencies.
 
 ## Content
 

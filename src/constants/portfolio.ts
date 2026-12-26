@@ -62,30 +62,54 @@ export const socials: Social[] = [
   },
 ];
 
+/** One car of the train each. The names are only read aloud by screen readers; everyone else sees the logos. */
 export const skillGroups: SkillGroup[] = [
   {
     title: "Languages",
     description:
       "Strong foundations across C/C++, Java, Python, and modern JavaScript/TypeScript for building reliable software.",
-    skills: ["C/C++", "Java", "Python", "JavaScript", "TypeScript"],
+    logos: [
+      { name: "C", icon: "/images/skills/c.svg" },
+      { name: "C++", icon: "/images/skills/cplusplus.svg" },
+      { name: "Java", icon: "/images/skills/java.svg" },
+      { name: "Python", icon: "/images/skills/python.svg" },
+      { name: "JavaScript", icon: "/images/skills/javascript.svg" },
+      { name: "TypeScript", icon: "/images/skills/typescript.svg" },
+    ],
   },
   {
     title: "Frontend",
     description:
       "Interfaces that feel fast and clear — React, Next.js, and thoughtful motion with Tailwind-driven layouts.",
-    skills: ["React.js", "Next.js", "Tailwind CSS", "Bootstrap", "Framer Motion"],
+    logos: [
+      { name: "React.js", icon: "/images/skills/react.svg" },
+      { name: "Next.js", icon: "/images/skills/nextjs.svg" },
+      { name: "Tailwind CSS", icon: "/images/skills/tailwindcss.svg" },
+      { name: "Bootstrap", icon: "/images/skills/bootstrap.svg" },
+      { name: "Framer Motion", icon: "/images/skills/framermotion.svg" },
+    ],
   },
   {
     title: "Backend",
     description:
       "APIs, data models, and services with Node, Express, MongoDB, and SQL that keep products shipping.",
-    skills: ["Node.js", "Express.js", "MongoDB", "SQL"],
+    logos: [
+      { name: "Node.js", icon: "/images/skills/nodejs.svg" },
+      { name: "Express.js", icon: "/images/skills/express.svg" },
+      { name: "MongoDB", icon: "/images/skills/mongodb.svg" },
+      { name: "SQL", icon: "/images/skills/mysql.svg" },
+    ],
   },
   {
     title: "Core",
     description:
       "Problem-solving depth through DSA, practical ML exposure, and clean collaboration with Git/GitHub.",
-    skills: ["DSA", "ML", "Git/GitHub"],
+    logos: [
+      { name: "Data structures and algorithms", icon: "/images/skills/dsa.svg" },
+      { name: "Machine learning", icon: "/images/skills/ml.svg" },
+      { name: "Git", icon: "/images/skills/git.svg" },
+      { name: "GitHub", icon: "/images/skills/github.svg" },
+    ],
   },
 ];
 
@@ -94,7 +118,6 @@ export const projects: Project[] = [
     title: "FreshEats",
     type: "E-commerce system",
     image: "/images/projects/FreshEats.png",
-    href: "https://github.com/aryandelwadia/FreshEats",
     summary:
       "A grocery shopping platform focused on browsing products, cart flow, secure ordering, responsive layouts, and inventory-aware shopping experiences.",
     points: ["Multi-role marketplace", "Cart and order sync", "Seller + admin dashboards"],
@@ -156,7 +179,6 @@ export const projects: Project[] = [
     title: "MediSync",
     type: "Hospital management system",
     image: "/images/projects/MediSync.png",
-    href: "https://github.com/aryandelwadia/MediSync",
     summary:
       "A healthcare operations platform for organizing patient records, appointments, prescriptions, and staff workflows across admin, doctor, and patient roles.",
     points: ["Role-based portals", "Appointments + prescriptions", "Secure patient workflows"],
@@ -217,19 +239,6 @@ export const projects: Project[] = [
 ];
 
 export const experience: Experience[] = [
-  {
-    id: "codevale",
-    role: "MERN Stack Developer Intern",
-    company: "CodeVale Technologies",
-    period: "May - June 2025",
-    detail:
-      "Summer internship building full-stack web apps with MongoDB, Express.js, React, and Node.js — contributing to real projects with the engineering team, not just tutorials.",
-    points: [
-      "Implemented feature work across the MERN stack: React interfaces, Express APIs, and MongoDB data models.",
-      "Practiced production-style workflows — REST endpoints, validation, and UI that had to hold up beyond a demo.",
-      "Collaborated with developers on live web/digital service work, tightening both technical depth and delivery habits.",
-    ],
-  },
   {
     id: "outfindr",
     role: "Full Stack Developer",

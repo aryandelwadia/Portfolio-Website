@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { CursorIgnore } from "@/components/effects/CursorIgnore";
 import { experience, profile } from "@/constants/portfolio";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { cn } from "@/lib/cn";
 
 const PROMPT = "what is my experience";
 const SPINNERS = ["✶", "✻", "✽", "✱", "✢", "✣", "✤", "✥"] as const;
@@ -14,7 +15,14 @@ const SUBMIT_PAUSE_MS = 280;
 
 type Phase = "idle" | "typing" | "thinking" | "replying" | "done";
 
-export function ClaudeCodeTerminal() {
+type ClaudeCodeTerminalProps = {
+  /** Fills the monitor in the 3D office instead of standing on the page as a window. */
+  screen?: boolean;
+  /** Starts the session; on the page it starts by itself when scrolled into view. */
+  play?: boolean;
+};
+
+export function ClaudeCodeTerminal({ screen = false, play = false }: ClaudeCodeTerminalProps) {
   const reduced = useReducedMotion();
   const logRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -24,6 +32,10 @@ export function ClaudeCodeTerminal() {
   const [spin, setSpin] = useState(0);
   const [revealed, setRevealed] = useState(0);
   const [bodyHeight, setBodyHeight] = useState<number>();
+
+  useEffect(() => {
+    if (play) setActive(true);
+  }, [play]);
 
   const roles = useMemo(() => [...experience].toReversed(), []);
   const steps = 1 + roles.length;
@@ -112,14 +124,17 @@ export function ClaudeCodeTerminal() {
   }, [phase, typed, revealed, reduced]);
 
   return (
-    <CursorIgnore className="[perspective:1400px]">
+    <CursorIgnore className={screen ? "h-full" : "[perspective:1400px]"}>
       <motion.div
-        initial={reduced ? false : { opacity: 0, y: 52, scale: 0.94, rotateX: 9 }}
+        initial={reduced || screen ? false : { opacity: 0, y: 52, scale: 0.94, rotateX: 9 }}
         whileInView={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
         viewport={{ once: true, amount: 0.22 }}
         transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
-        onViewportEnter={() => setActive(true)}
-        className="origin-bottom overflow-hidden rounded-xl border border-white/[0.14] bg-[#111111] shadow-[0_28px_90px_rgba(0,0,0,0.55)]"
+        onViewportEnter={screen ? undefined : () => setActive(true)}
+        className={cn(
+          "origin-bottom overflow-hidden bg-[#111111]",
+          screen ? "h-full" : "rounded-xl border border-white/[0.14] shadow-[0_28px_90px_rgba(0,0,0,0.55)]",
+        )}
       >
         <div className="flex items-center gap-3 border-b border-white/[0.08] bg-[#161616] px-4 py-3 sm:px-5">
           <div className="flex items-center gap-1.5" aria-hidden>
@@ -134,14 +149,14 @@ export function ClaudeCodeTerminal() {
 
         <motion.div
           initial={false}
-          animate={reduced || bodyHeight == null ? undefined : { height: bodyHeight }}
+          animate={reduced || screen || bodyHeight == null ? undefined : { height: bodyHeight }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           className="overflow-hidden font-mono text-[13px] leading-relaxed text-[#e8e6e3] sm:text-[14px]"
         >
           <div ref={contentRef}>
             <div
               ref={logRef}
-              className="px-4 py-5 sm:px-6 sm:py-6"
+              className={cn("px-4 sm:px-6", screen ? "py-3" : "py-5 sm:py-6")}
               aria-live="polite"
             >
               <Banner />
