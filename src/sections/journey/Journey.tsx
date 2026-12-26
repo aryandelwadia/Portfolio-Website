@@ -14,6 +14,7 @@ import { caseSections } from "@/sections/projects/caseSections";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { cn } from "@/lib/cn";
+import { setCovered } from "@/lib/covered";
 import { whenStill } from "@/lib/whenStill";
 
 const CityCanvas = dynamic(() => import("@/components/three/city/CityCanvas"), {
@@ -132,14 +133,14 @@ export function Journey() {
     const host = hostRef.current;
     if (!cinematic || !host) return;
     let cancel: (() => void) | undefined;
-    // Loads while the visitor rests in About, so the dive never waits for it.
+    // Loads from the moment the visitor lands in About, so the dive never waits for it.
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting) return;
         observer.disconnect();
         cancel = whenStill(() => setNear(true));
       },
-      { rootMargin: "450% 0px" },
+      { rootMargin: "700% 0px" },
     );
     observer.observe(host);
     return () => {
@@ -158,6 +159,8 @@ export function Journey() {
       const past = travelled - DIVE_SCREENS;
       const at = past < 0 ? past / DIVE_SCREENS : past / STEP_SCREENS;
       progress.current = at;
+      // Full cloud, or the first still, hides Earth from here on.
+      setCovered(at > (drawn ? -0.5 : -0.36));
       shown.forEach((panel, index) => {
         if (!panel) return;
         // The footer waits until the camera is back indoors.
@@ -187,6 +190,7 @@ export function Journey() {
     return () => {
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
+      setCovered(false);
       shown.forEach((panel) => panel?.removeAttribute("style"));
     };
   }, [cinematic, drawn]);

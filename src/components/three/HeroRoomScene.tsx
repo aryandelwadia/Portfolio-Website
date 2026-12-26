@@ -1,10 +1,12 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { usePortfolioReady } from "@/hooks/usePortfolioReady";
+import { measureFrame, useResolution } from "@/lib/resolution";
+import { skipShaderLogs, uploadInStrips } from "@/components/three/prepare";
 import { heroCodeLoaded, heroFileLoaded } from "@/lib/heroLoad";
 import { coverFov, flightCurve, HOME_VIEW, v } from "@/components/three/room/flight";
 
@@ -20,6 +22,30 @@ const NODE_BY_ATLAS: Record<(typeof ATLASES)[number], string> = {
   "rug-read": "Rug_read",
 };
 
+/** Decodes away from the main thread, so the loading page keeps moving. */
+class PictureLoader extends THREE.Loader<THREE.Texture> {
+  load(url: string, onLoad: (map: THREE.Texture) => void, onProgress?: (event: ProgressEvent) => void, onError?: (error: unknown) => void) {
+    const upright = url.includes("exterior");
+    const loader = new THREE.ImageBitmapLoader(this.manager);
+    loader.setOptions({ imageOrientation: upright ? "flipY" : "none", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+    loader.load(
+      url,
+      (image) => {
+        const map = new THREE.Texture(image);
+        map.flipY = false;
+        map.colorSpace = THREE.SRGBColorSpace;
+        map.generateMipmaps = !upright;
+        if (upright) map.minFilter = THREE.LinearFilter;
+        map.anisotropy = url.includes("/day-") ? 8 : 4;
+        map.needsUpdate = true;
+        onLoad(map);
+      },
+      onProgress,
+      onError,
+    );
+  }
+}
+
 const DAY_URLS = ATLASES.map((name) => `${BASE}/day-${name}.webp`);
 const VIEW_URLS = ["exterior", "screen-left", "screen-right"].map((name) => `${BASE}/${name}.webp`);
 
@@ -33,8 +59,8 @@ if (typeof window !== "undefined") {
   };
   heroCodeLoaded();
   useGLTF.preload(`${BASE}/room.glb`, `${BASE}/draco/`);
-  useLoader.preload(THREE.TextureLoader, DAY_URLS);
-  useLoader.preload(THREE.TextureLoader, VIEW_URLS);
+  useLoader.preload(PictureLoader, DAY_URLS);
+  useLoader.preload(PictureLoader, VIEW_URLS);
 }
 
 export type RoomFocus = "desk" | "shelf" | null;
@@ -305,13 +331,13 @@ function Room({ focus, lampsOn, anchor, onReady, flight }: RoomProps) {
   const gl = useThree((state) => state.gl);
   const scene3d = useThree((state) => state.scene);
   const camera3d = useThree((state) => state.camera);
-  const maxAnisotropy = useThree((state) => state.gl.capabilities.getMaxAnisotropy());
   const { scene } = useGLTF(`${BASE}/room.glb`, `${BASE}/draco/`);
-  const day = useLoader(THREE.TextureLoader, DAY_URLS);
-  const [exterior, screenLeft, screenRight] = useLoader(THREE.TextureLoader, VIEW_URLS);
+  const day = useLoader(PictureLoader, DAY_URLS);
+  const [exterior, screenLeft, screenRight] = useLoader(PictureLoader, VIEW_URLS);
   const entered = usePortfolioReady();
   const clockTexture = useClockTexture(screenRight.image as CanvasImageSource);
 
+  const settled = useRef(false);
   const nightLoaded = useRef(false);
   const lampTarget = useRef(0);
   const mix = useRef(0);
@@ -334,12 +360,8 @@ function Room({ focus, lampsOn, anchor, onReady, flight }: RoomProps) {
   const starsRef = useRef<THREE.Points>(null);
 
   const { baked, sky, rain, stars, starPoints } = useMemo(() => {
-    exterior.colorSpace = THREE.SRGBColorSpace;
-    exterior.generateMipmaps = false;
-    exterior.minFilter = THREE.LinearFilter;
-    const anisotropy = Math.min(8, maxAnisotropy);
     const bakedMaterials = ATLASES.map((name, index) => {
-      const map = prepare(day[index], anisotropy);
+      const map = day[index];
       return new THREE.ShaderMaterial({
         vertexShader: bakedVertex,
         fragmentShader: bakedFragment,
@@ -374,10 +396,9 @@ function Room({ focus, lampsOn, anchor, onReady, flight }: RoomProps) {
         depthWrite: false,
       }),
     };
-  }, [day, exterior, maxAnisotropy]);
+  }, [day, exterior]);
 
   const room = useMemo(() => {
-    prepare(screenLeft, 4);
     const copy = scene.clone(true);
     const assign = (name: string, material: THREE.Material) => {
       const node = copy.getObjectByName(name);
@@ -427,9 +448,9 @@ function Room({ focus, lampsOn, anchor, onReady, flight }: RoomProps) {
         for (const [index, image] of images.entries()) {
           if (cancelled) return;
           const map = prepare(new THREE.Texture(image), 4);
-          gl.initTexture(map);
+          await uploadInStrips(gl, map, () => !cancelled);
+          if (cancelled) return;
           baked[index].uniforms.uNight.value = map;
-          await new Promise((resolve) => window.setTimeout(resolve, 40));
         }
         nightLoaded.current = !cancelled;
       } catch {
@@ -447,13 +468,16 @@ function Room({ focus, lampsOn, anchor, onReady, flight }: RoomProps) {
   useEffect(() => {
     if (!entered) return;
     const warmUp = window.setTimeout(() => {
-      gl.compile(scene3d, camera3d);
+      gl.compileAsync(scene3d, camera3d).catch(() => {});
       loadNight.current?.();
+      settled.current = true;
     }, 1800);
     return () => window.clearTimeout(warmUp);
   }, [entered, gl, scene3d, camera3d]);
 
   useFrame((state, rawDelta) => {
+    // Loading and the first moments after it say nothing about how fast the scene runs.
+    if (settled.current) measureFrame(performance.now());
     const delta = Math.min(rawDelta, 0.05);
     const damp = THREE.MathUtils.damp;
     const view = VIEWS[focus ?? "home"];
@@ -553,11 +577,32 @@ function Room({ focus, lampsOn, anchor, onReady, flight }: RoomProps) {
         renderOrder={3}
         visible={false}
       />
-      <mesh material={sky} position={[1.6, 1.4, -6.5]} renderOrder={-1}>
+      {/* After the walls, which hide most of it. */}
+      <mesh material={sky} position={[1.6, 1.4, -6.5]} renderOrder={0.5}>
         <sphereGeometry args={[40, 32, 20]} />
       </mesh>
     </>
   );
+}
+
+/** Hands the pictures to the graphics card in small pieces, then brings in the room. */
+function RoomWhenReady(props: RoomProps) {
+  const gl = useThree((state) => state.gl);
+  const day = useLoader(PictureLoader, DAY_URLS);
+  const views = useLoader(PictureLoader, VIEW_URLS);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    const upload = async () => {
+      for (const map of [...day, ...views]) await uploadInStrips(gl, map, () => !cancelled);
+      if (!cancelled) setReady(true);
+    };
+    upload();
+    return () => {
+      cancelled = true;
+    };
+  }, [gl, day, views]);
+  return ready ? <Room {...props} /> : null;
 }
 
 type HeroRoomSceneProps = RoomProps & {
@@ -566,8 +611,10 @@ type HeroRoomSceneProps = RoomProps & {
 };
 
 export default function HeroRoomScene({ active, onLost, ...room }: HeroRoomSceneProps) {
+  const resolution = useResolution();
   const watchContext = useCallback(
     ({ gl }: { gl: THREE.WebGLRenderer }) => {
+      skipShaderLogs(gl);
       gl.domElement.addEventListener("webglcontextlost", onLost, { once: true });
     },
     [onLost],
@@ -576,7 +623,7 @@ export default function HeroRoomScene({ active, onLost, ...room }: HeroRoomScene
   return (
     <Canvas
       flat
-      dpr={[1, 1.5]}
+      dpr={resolution}
       resize={{ scroll: false }}
       frameloop={active ? "always" : "never"}
       gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
@@ -584,7 +631,7 @@ export default function HeroRoomScene({ active, onLost, ...room }: HeroRoomScene
       onCreated={watchContext}
     >
       <Suspense fallback={null}>
-        <Room {...room} />
+        <RoomWhenReady {...room} />
       </Suspense>
     </Canvas>
   );

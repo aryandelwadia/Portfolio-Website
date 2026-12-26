@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import * as THREE from "three";
-import { pause, retry } from "@/components/three/about/shared";
+import { uploadInStrips } from "@/components/three/prepare";
+import { retry } from "@/components/three/about/shared";
 import * as shaders from "@/components/three/city/shaders";
 
 export const HOME = "/models/home";
@@ -32,8 +33,7 @@ export async function loadHomeMap(gl: THREE.WebGLRenderer, name: string) {
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
     map.needsUpdate = true;
-    gl.initTexture(map);
-    await pause(60);
+    await uploadInStrips(gl, map);
     return map;
   });
 }

@@ -6,15 +6,15 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { calm } from "@/lib/calm";
+import { drawUnseen, uploadInStrips } from "@/components/three/prepare";
 import { EARTH_FRAME, placeEarth } from "@/components/three/about/Earth";
 import {
   ASSET_VERSION,
   diving,
   ease,
   loadMap,
-  pause,
   stage,
-  warmUp,
   type AboutProgress,
 } from "@/components/three/about/shared";
 
@@ -128,6 +128,145 @@ type Textures = Record<"cells" | "tilt" | "foil", THREE.Texture>;
 /** Soft or thin parts whose creases would only clutter the wireframe. */
 const NOT_IN_WIREFRAME = ["Foil", "Silver", "Kapton", "Wire"];
 
+/** The satellite as points, as a wireframe and as finished parts. */
+async function buildModel(scene: THREE.Object3D, textures: Textures, alive: () => boolean) {
+  const reveal = { value: -SPAN };
+  /** Crumpled thermal blanket film. */
+  const film = (color: string, roughness: number, metalness: number, crease: number) =>
+    withReveal(
+      new THREE.MeshStandardMaterial({
+        color,
+        metalness,
+        roughness,
+        normalMap: textures.foil,
+        normalScale: new THREE.Vector2(crease, crease),
+      }),
+      reveal,
+    );
+  const plain = (color: string, metalness: number, roughness: number) =>
+    withReveal(new THREE.MeshStandardMaterial({ color, metalness, roughness }), reveal);
+  const solid = {
+    Foil: film("#e9a93f", 0.34, 1, 0.3),
+    Silver: film("#d3d6dc", 0.32, 1, 0.3),
+    Kapton: film("#1d1c1f", 0.38, 0.5, 0.35),
+    Cell: withReveal(
+      new THREE.MeshPhysicalMaterial({
+        map: textures.cells,
+        normalMap: textures.tilt,
+        normalScale: new THREE.Vector2(0.45, 0.45),
+        metalness: 0.3,
+        roughness: 0.28,
+        clearcoat: 1,
+        clearcoatRoughness: 0.04,
+        clearcoatNormalMap: textures.tilt,
+        clearcoatNormalScale: new THREE.Vector2(0.35, 0.35),
+      }),
+      reveal,
+    ),
+    Frame: plain("#d9dbdf", 0.9, 0.38),
+    White: plain("#d2d1cc", 0, 0.5),
+    Dark: plain("#1c1d21", 0.4, 0.42),
+    Lens: plain("#0a1024", 0.3, 0.03),
+    Bell: plain("#8a7f78", 1, 0.3),
+    Wire: plain("#b9b3a4", 0, 0.55),
+  };
+  for (const [name, material] of Object.entries(solid)) {
+    material.side = THREE.DoubleSide;
+    // Contact shading baked in Blender.
+    material.vertexColors = name !== "Cell";
+  }
+
+  const dots: Uniforms = {
+    uGather: { value: 0 },
+    uTime: { value: 0 },
+    uPixelRatio: { value: 1 },
+    uOpacity: { value: 0 },
+  };
+  const lines: Uniforms = { uDraw: { value: 0 }, uReveal: reveal, uOpacity: { value: 0 } };
+  const dotMaterial = new THREE.ShaderMaterial({
+    vertexShader: dotVertex,
+    fragmentShader: dotFragment,
+    uniforms: dots,
+    transparent: true,
+    depthWrite: false,
+  });
+  const lineMaterial = new THREE.ShaderMaterial({
+    vertexShader: lineVertex,
+    fragmentShader: lineFragment,
+    uniforms: lines,
+    transparent: true,
+    depthWrite: false,
+  });
+
+  const depth = withReveal(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), reveal);
+  depth.side = THREE.DoubleSide;
+
+  const random = seeded(11);
+  const spot = new THREE.Vector3();
+  const root = new THREE.Group();
+  const parts = [];
+  // Every part takes a while to sample and trace, so the page may draw in between.
+  for (const name of PART_NAMES) {
+    await calm();
+    if (!alive()) return null;
+    const { out, dots: count } = PARTS[name];
+    const group = new THREE.Group();
+    const solids = new THREE.Group();
+    const shapes: THREE.BufferGeometry[] = [];
+    const hard: THREE.BufferGeometry[] = [];
+    scene.getObjectByName(name)?.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const material = solid[(child.material as THREE.Material).name as keyof typeof solid] ?? solid.Frame;
+      const mesh = new THREE.Mesh(child.geometry, material);
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.customDepthMaterial = depth;
+      solids.add(mesh);
+      const bare = new THREE.BufferGeometry();
+      bare.setAttribute("position", child.geometry.getAttribute("position"));
+      bare.setIndex(child.geometry.getIndex());
+      const shape = bare.toNonIndexed();
+      shapes.push(shape);
+      if (!NOT_IN_WIREFRAME.includes((child.material as THREE.Material).name)) hard.push(shape);
+    });
+    const merged = mergeGeometries(shapes);
+
+    const sampler = new MeshSurfaceSampler(new THREE.Mesh(merged)).build();
+    const home = new Float32Array(count * 3);
+    const scatter = new Float32Array(count * 3);
+    const seeds = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      sampler.sample(spot);
+      spot.toArray(home, i * 3);
+      spot
+        .set(random() - 0.5, random() - 0.5, random() - 0.5)
+        .normalize()
+        .multiplyScalar(2.2 + 3.6 * random());
+      scatter.set([spot.x * 1.25, spot.y * 0.85, spot.z * 0.8], i * 3);
+      seeds[i] = random();
+    }
+    const cloud = new THREE.BufferGeometry();
+    cloud.setAttribute("position", new THREE.BufferAttribute(home, 3));
+    cloud.setAttribute("aScatter", new THREE.BufferAttribute(scatter, 3));
+    cloud.setAttribute("aSeed", new THREE.BufferAttribute(seeds, 1));
+
+    const wire = new THREE.EdgesGeometry(mergeGeometries(hard), 32);
+    const total = wire.getAttribute("position").count;
+    const order = new Float32Array(total);
+    for (let i = 0; i < total; i += 2) order[i] = order[i + 1] = random() * 0.88;
+    wire.setAttribute("aSeed", new THREE.BufferAttribute(order, 1));
+
+    const points = new THREE.Points(cloud, dotMaterial);
+    const edges = new THREE.LineSegments(wire, lineMaterial);
+    points.frustumCulled = edges.frustumCulled = false;
+    points.renderOrder = edges.renderOrder = 3;
+    group.add(solids, edges, points);
+    root.add(group);
+    parts.push({ group, solids, edges, points, out: new THREE.Vector3(...out) });
+  }
+  return { root, parts, reveal, dots, lines };
+}
+type Model = NonNullable<Awaited<ReturnType<typeof buildModel>>>;
+
 export function Satellite({ progress }: { progress: RefObject<AboutProgress> }) {
   const { gl, scene: world, camera } = useThree();
   const { scene } = useGLTF(`${BASE}/satellite.glb${ASSET_VERSION}`, DRACO);
@@ -144,8 +283,7 @@ export function Satellite({ progress }: { progress: RefObject<AboutProgress> }) 
       foil.repeat.set(1.4, 1.4);
       for (const map of [cells, tilt, foil]) {
         if (cancelled) return;
-        gl.initTexture(map);
-        await pause(30);
+        await uploadInStrips(gl, map, () => !cancelled);
       }
       if (!cancelled) setTextures({ cells, tilt, foil });
     };
@@ -157,142 +295,42 @@ export function Satellite({ progress }: { progress: RefObject<AboutProgress> }) 
     };
   }, [gl]);
 
-  const model = useMemo(() => {
-    if (!textures) return null;
-    const reveal = { value: -SPAN };
-    /** Crumpled thermal blanket film. */
-    const film = (color: string, roughness: number, metalness: number, crease: number) =>
-      withReveal(
-        new THREE.MeshStandardMaterial({
-          color,
-          metalness,
-          roughness,
-          normalMap: textures.foil,
-          normalScale: new THREE.Vector2(crease, crease),
-        }),
-        reveal,
-      );
-    const plain = (color: string, metalness: number, roughness: number) =>
-      withReveal(new THREE.MeshStandardMaterial({ color, metalness, roughness }), reveal);
-    const solid = {
-      Foil: film("#e9a93f", 0.34, 1, 0.3),
-      Silver: film("#d3d6dc", 0.32, 1, 0.3),
-      Kapton: film("#1d1c1f", 0.38, 0.5, 0.35),
-      Cell: withReveal(
-        new THREE.MeshPhysicalMaterial({
-          map: textures.cells,
-          normalMap: textures.tilt,
-          normalScale: new THREE.Vector2(0.45, 0.45),
-          metalness: 0.3,
-          roughness: 0.28,
-          clearcoat: 1,
-          clearcoatRoughness: 0.04,
-          clearcoatNormalMap: textures.tilt,
-          clearcoatNormalScale: new THREE.Vector2(0.35, 0.35),
-        }),
-        reveal,
-      ),
-      Frame: plain("#d9dbdf", 0.9, 0.38),
-      White: plain("#d2d1cc", 0, 0.5),
-      Dark: plain("#1c1d21", 0.4, 0.42),
-      Lens: plain("#0a1024", 0.3, 0.03),
-      Bell: plain("#8a7f78", 1, 0.3),
-      Wire: plain("#b9b3a4", 0, 0.55),
+  const [model, setModel] = useState<Model | null>(null);
+  useEffect(() => {
+    if (!textures) return;
+    let cancelled = false;
+    buildModel(scene, textures, () => !cancelled).then((built) => {
+      if (built) setModel(built);
+    });
+    return () => {
+      cancelled = true;
     };
-    for (const [name, material] of Object.entries(solid)) {
-      material.side = THREE.DoubleSide;
-      // Contact shading baked in Blender.
-      material.vertexColors = name !== "Cell";
-    }
-
-    const dots: Uniforms = {
-      uGather: { value: 0 },
-      uTime: { value: 0 },
-      uPixelRatio: { value: 1 },
-      uOpacity: { value: 0 },
-    };
-    const lines: Uniforms = { uDraw: { value: 0 }, uReveal: reveal, uOpacity: { value: 0 } };
-    const dotMaterial = new THREE.ShaderMaterial({
-      vertexShader: dotVertex,
-      fragmentShader: dotFragment,
-      uniforms: dots,
-      transparent: true,
-      depthWrite: false,
-    });
-    const lineMaterial = new THREE.ShaderMaterial({
-      vertexShader: lineVertex,
-      fragmentShader: lineFragment,
-      uniforms: lines,
-      transparent: true,
-      depthWrite: false,
-    });
-
-    const depth = withReveal(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), reveal);
-    depth.side = THREE.DoubleSide;
-
-    const random = seeded(11);
-    const spot = new THREE.Vector3();
-    const root = new THREE.Group();
-    const parts = PART_NAMES.map((name) => {
-      const { out, dots: count } = PARTS[name];
-      const group = new THREE.Group();
-      const solids = new THREE.Group();
-      const shapes: THREE.BufferGeometry[] = [];
-      const hard: THREE.BufferGeometry[] = [];
-      scene.getObjectByName(name)?.traverse((child) => {
-        if (!(child instanceof THREE.Mesh)) return;
-        const material = solid[(child.material as THREE.Material).name as keyof typeof solid] ?? solid.Frame;
-        const mesh = new THREE.Mesh(child.geometry, material);
-        mesh.castShadow = mesh.receiveShadow = true;
-        mesh.customDepthMaterial = depth;
-        solids.add(mesh);
-        const bare = new THREE.BufferGeometry();
-        bare.setAttribute("position", child.geometry.getAttribute("position"));
-        bare.setIndex(child.geometry.getIndex());
-        const shape = bare.toNonIndexed();
-        shapes.push(shape);
-        if (!NOT_IN_WIREFRAME.includes((child.material as THREE.Material).name)) hard.push(shape);
-      });
-      const merged = mergeGeometries(shapes);
-
-      const sampler = new MeshSurfaceSampler(new THREE.Mesh(merged)).build();
-      const home = new Float32Array(count * 3);
-      const scatter = new Float32Array(count * 3);
-      const seeds = new Float32Array(count);
-      for (let i = 0; i < count; i++) {
-        sampler.sample(spot);
-        spot.toArray(home, i * 3);
-        spot
-          .set(random() - 0.5, random() - 0.5, random() - 0.5)
-          .normalize()
-          .multiplyScalar(2.2 + 3.6 * random());
-        scatter.set([spot.x * 1.25, spot.y * 0.85, spot.z * 0.8], i * 3);
-        seeds[i] = random();
-      }
-      const cloud = new THREE.BufferGeometry();
-      cloud.setAttribute("position", new THREE.BufferAttribute(home, 3));
-      cloud.setAttribute("aScatter", new THREE.BufferAttribute(scatter, 3));
-      cloud.setAttribute("aSeed", new THREE.BufferAttribute(seeds, 1));
-
-      const wire = new THREE.EdgesGeometry(mergeGeometries(hard), 32);
-      const total = wire.getAttribute("position").count;
-      const order = new Float32Array(total);
-      for (let i = 0; i < total; i += 2) order[i] = order[i + 1] = random() * 0.88;
-      wire.setAttribute("aSeed", new THREE.BufferAttribute(order, 1));
-
-      const points = new THREE.Points(cloud, dotMaterial);
-      const edges = new THREE.LineSegments(wire, lineMaterial);
-      points.frustumCulled = edges.frustumCulled = false;
-      points.renderOrder = edges.renderOrder = 3;
-      group.add(solids, edges, points);
-      root.add(group);
-      return { group, solids, edges, points, out: new THREE.Vector3(...out) };
-    });
-    return { root, parts, reveal, dots, lines };
   }, [scene, textures]);
 
   useEffect(() => {
-    if (model) warmUp(gl, world, camera);
+    if (!model) return;
+    let cancelled = false;
+    const warm = async () => {
+      await gl.compileAsync(world, camera).catch(() => {});
+      // Each part once with everything it will ever show, so its first appearance is not a pause.
+      for (const part of model.parts) {
+        await calm();
+        if (cancelled) return;
+        const looks = [model.root, ...model.parts.map(({ group }) => group), part.solids, part.edges, part.points];
+        const seen = looks.map((look) => look.visible);
+        looks.forEach((look) => {
+          look.visible = look === model.root || look === part.group || !model.parts.some(({ group }) => group === look);
+        });
+        drawUnseen(gl, () => gl.render(world, camera));
+        looks.forEach((look, index) => {
+          look.visible = seen[index];
+        });
+      }
+    };
+    warm();
+    return () => {
+      cancelled = true;
+    };
   }, [model, gl, world, camera]);
 
   const scratch = useMemo(

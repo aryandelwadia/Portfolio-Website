@@ -49,14 +49,7 @@ export async function loadMap(
   return map;
 }
 
-/** Draws once while the scene is off screen, so shaders and meshes are ready before they are seen. */
-export function warmUp(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
-  const box = gl.domElement.getBoundingClientRect();
-  if (box.top < window.innerHeight && box.bottom > 0) return;
-  gl.render(scene, camera);
-}
-
-export const pause = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+const pause = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
 /** Tries again after a short wait, so one dropped request does not leave the scene empty. */
 export async function retry<T>(task: () => Promise<T>, attempts = 3): Promise<T> {

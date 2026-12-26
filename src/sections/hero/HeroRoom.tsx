@@ -209,7 +209,7 @@ export function HeroRoom({ focus, onFocusChange, flight }: HeroRoomProps) {
             tabIndex={exploring ? -1 : 0}
             aria-hidden={exploring ? true : undefined}
             className={cn(
-              "flex h-11 -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-white/30 bg-black/60 px-5 text-sm font-medium text-white backdrop-blur-sm transition-[opacity,background-color,border-color] duration-300 hover:border-white/60 hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
+              "flex h-11 -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-white/30 bg-black/70 px-5 text-sm font-medium text-white transition-[opacity,background-color,border-color] duration-300 hover:border-white/60 hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
               exploring && "pointer-events-none invisible opacity-0",
             )}
           >

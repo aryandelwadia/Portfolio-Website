@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { diving, ease, loadMap, pause, retry, stage, warmUp, type AboutProgress } from "@/components/three/about/shared";
+import { diving, ease, loadMap, retry, stage, type AboutProgress } from "@/components/three/about/shared";
+import { uploadInStrips, warmPieces } from "@/components/three/prepare";
 
 const BASE = "/models/earth";
 /** Longitude facing the viewer when the intro lands, so India sits just right of centre. */
@@ -260,8 +261,7 @@ export function Earth({ progress, onFail }: EarthProps) {
       ]);
       for (const map of [day, night, clouds, water, relief]) {
         if (cancelled) return;
-        gl.initTexture(map);
-        await pause(50);
+        await uploadInStrips(gl, map, () => !cancelled);
       }
       if (!cancelled) setMaps({ day, night, clouds, water, relief });
     };
@@ -309,7 +309,15 @@ export function Earth({ progress, onFail }: EarthProps) {
   }, [maps]);
 
   useEffect(() => {
-    if (materials) warmUp(gl, scene, camera);
+    if (!materials) return;
+    let cancelled = false;
+    const alive = () => !cancelled;
+    gl.compileAsync(scene, camera).catch(() => {}).then(async () => {
+      for (const part of [globe.current, shell.current]) if (part && alive()) await warmPieces(gl, part, camera, alive);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [materials, gl, scene, camera]);
 
   useFrame((state, rawDelta) => {

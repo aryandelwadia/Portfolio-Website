@@ -4,6 +4,9 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefOb
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
+import { isCovered, onCovered } from "@/lib/covered";
+import { measureFrame, useResolution } from "@/lib/resolution";
+import { skipShaderLogs } from "@/components/three/prepare";
 import { Earth } from "@/components/three/about/Earth";
 import { Satellite } from "@/components/three/about/Satellite";
 import { ease, type AboutProgress } from "@/components/three/about/shared";
@@ -61,6 +64,7 @@ function ScrollProgress({
   phasesRef: RefObject<HTMLElement | null>;
 }) {
   useFrame((state, delta) => {
+    measureFrame(performance.now());
     const section = sectionRef.current;
     const phases = phasesRef.current;
     if (!section || !phases || !progress.current) return;
@@ -90,12 +94,18 @@ export default function AboutCanvas({ sectionRef, phasesRef, hostRef, onEarth }:
   const onFail = useCallback(() => onEarth(false), [onEarth]);
   const progress = useRef<AboutProgress>({ rise: 0, phase: -3 });
   const [active, setActive] = useState(false);
+  const resolution = useResolution();
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     let onScreen = false;
-    const sync = () => setActive(onScreen && document.visibilityState === "visible");
+    const sync = () => {
+      const covered = isCovered();
+      host.style.visibility = covered ? "hidden" : "";
+      setActive(onScreen && !covered && document.visibilityState === "visible");
+    };
+    const stop = onCovered(sync);
     const observer = new IntersectionObserver(
       (entries) => {
         onScreen = Boolean(entries[entries.length - 1]?.isIntersecting);
@@ -107,19 +117,21 @@ export default function AboutCanvas({ sectionRef, phasesRef, hostRef, onEarth }:
     document.addEventListener("visibilitychange", sync);
     return () => {
       observer.disconnect();
+      stop();
       document.removeEventListener("visibilitychange", sync);
     };
   }, [hostRef]);
 
   return (
     <Canvas
-      dpr={[1, 1.5]}
+      dpr={resolution}
       shadows="percentage"
       frameloop={active ? "always" : "never"}
       resize={{ scroll: false }}
       camera={{ position: [0, 0, 10], fov: 35, near: 0.5, far: 80 }}
       gl={{ antialias: true, alpha: true, stencil: false, powerPreference: "high-performance" }}
       onCreated={({ gl }) => {
+        skipShaderLogs(gl);
         gl.toneMappingExposure = 1.05;
         // The browser can drop a scene when graphics memory runs out, and may restore it later.
         gl.domElement.addEventListener("webglcontextlost", () => {

@@ -167,7 +167,9 @@ export function Hill({ air, now, signal, onReady }: HillProps) {
     return { root, tower, reflector, lamp, gain, satellite, flash, beam, rings, effects };
   }, [scene, craft, air]);
 
-  useEffect(() => onReady(), [onReady]);
+  useEffect(() => {
+    onReady();
+  }, [onReady]);
 
   const scratch = useMemo(() => ({ hinge: new THREE.Vector3(), aim: new THREE.Vector3(), feed: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }), []);
 

@@ -5,6 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { skillGroups } from "@/constants/portfolio";
+import { standing } from "@/components/three/city/crowd";
 import { METRO_X } from "@/components/three/city/layout";
 import { baked, DRACO, geometryOf, HOME, HOME_VERSION, loadHomeMap, type Air, type Now } from "@/components/three/home/shared";
 import { DECAL, decals, ledBoard, trainGlass } from "@/components/three/home/signs";
@@ -96,11 +97,10 @@ export function Metro({ air, now, onReady }: MetroProps) {
       const mesh = new THREE.InstancedMesh(geometryOf(scene, name), open, places.length);
       const matrix = new THREE.Matrix4();
       places.forEach((z, i) => mesh.setMatrixAt(i, matrix.makeTranslation(0, 0, z)));
-      mesh.frustumCulled = false;
       root.add(mesh);
+      return standing(mesh, null);
     };
-    repeat("Viaduct", spans);
-    repeat("Pier", piers);
+    const line = [repeat("Viaduct", spans), repeat("Pier", piers)];
 
     const train = new THREE.Group();
     train.position.set(TRACK, RAIL, 0);
@@ -153,15 +153,21 @@ export function Metro({ air, now, onReady }: MetroProps) {
       station.add(board);
       return { car, shell, inside, active, covered, y };
     });
-    return { root, train, cars, station };
+    return { root, train, cars, station, line };
   }, [maps, scene, stock, air]);
 
   useEffect(() => {
     if (model) onReady();
   }, [model, onReady]);
 
-  useFrame((_, rawDelta) => {
+  const view = useMemo(() => ({ frustum: new THREE.Frustum(), matrix: new THREE.Matrix4(), eye: new THREE.Vector3() }), []);
+  useFrame(({ camera }, rawDelta) => {
     if (!model) return;
+    // In the station's own coordinates, where the spans were laid out.
+    view.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(model.root.matrixWorld);
+    view.frustum.setFromProjectionMatrix(view.matrix);
+    view.eye.copy(camera.position).sub(model.root.position);
+    for (const crowd of model.line) crowd.update(view.frustum, view.eye, 0);
     const at = now.current;
     const delta = Math.min(rawDelta, 0.05);
     // The line is part of the skyline; the busy parts only draw while they can be seen.

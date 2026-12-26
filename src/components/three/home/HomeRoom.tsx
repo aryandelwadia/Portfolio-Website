@@ -194,7 +194,8 @@ export function HomeRoom({ air, now, onReady }: HomeRoomProps) {
     });
     const sky = new THREE.Mesh(new THREE.SphereGeometry(40, 48, 32), outside);
     sky.position.set(1.6, 1.4, -6.5);
-    sky.renderOrder = -1;
+    // After the walls, which hide most of it.
+    sky.renderOrder = 0.5;
 
     const sheen = add(
       new THREE.PlaneGeometry(5.2, 6.5).rotateX(-Math.PI / 2),

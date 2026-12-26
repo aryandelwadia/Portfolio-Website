@@ -191,7 +191,7 @@ export function ProjectCase({ project, closing, onStep, onClose, onGone }: Proje
         if (closing && event.target === event.currentTarget) onGone();
       }}
       className={cn(
-        "absolute inset-x-6 bottom-6 z-20 flex h-[54vh] flex-col overflow-hidden rounded-2xl border border-white/15 bg-black/70 text-white !outline-none backdrop-blur-lg",
+        "absolute inset-x-6 bottom-6 z-20 flex h-[54vh] flex-col overflow-hidden rounded-2xl border border-white/15 bg-black/85 text-white !outline-none",
         "lg:inset-x-auto lg:left-14 lg:top-28 lg:bottom-10 lg:h-auto lg:w-[clamp(25rem,36vw,34rem)]",
         closing ? "case-out" : "case-in",
       )}
