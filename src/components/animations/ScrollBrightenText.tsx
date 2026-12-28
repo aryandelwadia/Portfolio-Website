@@ -79,7 +79,8 @@ export function ScrollBrightenText({
       scrollTrigger: {
         trigger: root,
         start: "top 78%",
-        end: "top 28%",
+        // The text is shorter on phones and comes to rest lower.
+        end: () => (window.innerWidth < 768 || window.innerHeight < 500 ? "top 45%" : "top 28%"),
         scrub: 0.85,
       },
     });

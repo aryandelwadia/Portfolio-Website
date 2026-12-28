@@ -5,10 +5,11 @@ import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { usePortfolioReady } from "@/hooks/usePortfolioReady";
+import { mapUrl } from "@/lib/phone";
 import { measureFrame, useResolution } from "@/lib/resolution";
 import { skipShaderLogs, uploadInStrips } from "@/components/three/prepare";
 import { heroCodeLoaded, heroFileLoaded } from "@/lib/heroLoad";
-import { coverFov, flightCurve, HOME_VIEW, v } from "@/components/three/room/flight";
+import { coverFov, flightCurve, frameUpright, HOME_VIEW, v } from "@/components/three/room/flight";
 
 /** Room is modelled and lit in Blender; its lighting is baked into the atlases. */
 const BASE = "/models/room";
@@ -46,7 +47,7 @@ class PictureLoader extends THREE.Loader<THREE.Texture> {
   }
 }
 
-const DAY_URLS = ATLASES.map((name) => `${BASE}/day-${name}.webp`);
+const DAY_URLS = ATLASES.map((name) => mapUrl(`${BASE}/day-${name}.webp`));
 const VIEW_URLS = ["exterior", "screen-left", "screen-right"].map((name) => `${BASE}/${name}.webp`);
 
 // Tell the loader about each file, and fetch them all at once instead of one group after another.
@@ -346,6 +347,8 @@ function Room({ focus, lampsOn, anchor, onReady, flight }: RoomProps) {
   const look = useRef(VIEWS.home.target.clone());
   const base = useRef(VIEWS.home.position.clone());
   const lens = useRef(VIEWS.home.lens);
+  /** 1 while the camera rests in the opening view. */
+  const resting = useRef(1);
   const frames = useRef(0);
   const travel = useRef(0);
   const loadNight = useRef<(() => void) | null>(null);
@@ -419,6 +422,8 @@ function Room({ focus, lampsOn, anchor, onReady, flight }: RoomProps) {
 
   useEffect(() => {
     const move = (event: PointerEvent) => {
+      // A finger leaves the screen without going back to the middle.
+      if (event.pointerType === "touch") return;
       pointer.current.x = (event.clientX / window.innerWidth) * 2 - 1;
       pointer.current.y = (event.clientY / window.innerHeight) * 2 - 1;
     };
@@ -443,7 +448,7 @@ function Room({ focus, lampsOn, anchor, onReady, flight }: RoomProps) {
       started = true;
       try {
         const images = await Promise.all(
-          ATLASES.map((name) => loader.loadAsync(`${BASE}/night-${name}.webp`)),
+          ATLASES.map((name) => loader.loadAsync(mapUrl(`${BASE}/night-${name}.webp`))),
         );
         for (const [index, image] of images.entries()) {
           if (cancelled) return;
@@ -527,6 +532,8 @@ function Room({ focus, lampsOn, anchor, onReady, flight }: RoomProps) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
+    resting.current = damp(resting.current, focus ? 0 : 1, 2.4, delta);
+    frameUpright(camera, state.size.width, state.size.height, resting.current * (1 - THREE.MathUtils.smoothstep(q, 0, 0.35)));
     camera.updateMatrixWorld();
 
     const goal = nightLoaded.current

@@ -1,6 +1,13 @@
 @import "tailwindcss";
 @import "lenis/dist/lenis.css";
 
+/* The copy stands beside the scene: wide windows, and phones held sideways. Same query as src/lib/screen.ts. */
+@custom-variant side {
+  @media (min-width: 1024px), ((orientation: landscape) and (max-height: 500px)) {
+    @slot;
+  }
+}
+
 :root {
   color-scheme: dark;
   --bg: #000000;
@@ -68,6 +75,13 @@ html[data-surface="dark"] {
 
 html {
   background: var(--bg);
+}
+
+/* A phone held sideways has little height, so everything on it is a size smaller. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  html {
+    font-size: clamp(11px, 3.2svh, 14px);
+  }
 }
 
 html.lenis,

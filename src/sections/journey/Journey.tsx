@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useLenis } from "lenis/react";
 import { experience, projects, siteConfig, skillGroups } from "@/constants/portfolio";
 import type { OpenShot } from "@/components/three/city/route";
 import type { Signal } from "@/components/three/home/shared";
@@ -11,10 +12,10 @@ import { ClaudeCodeTerminal } from "@/sections/experience/ClaudeCodeTerminal";
 import { HomeFooter } from "@/sections/footer/HomeFooter";
 import { ProjectCase } from "@/sections/projects/ProjectCase";
 import { caseSections } from "@/sections/projects/caseSections";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { useCinematic } from "@/hooks/useCinematic";
 import { cn } from "@/lib/cn";
 import { setCovered } from "@/lib/covered";
+import { screenHeight, typingField } from "@/lib/screen";
 import { whenStill } from "@/lib/whenStill";
 
 const CityCanvas = dynamic(() => import("@/components/three/city/CityCanvas"), {
@@ -75,12 +76,11 @@ class SceneBoundary extends Component<{ children: ReactNode; onFail: () => void 
  * From the clouds all the way home, in one shot and one scroll per stop: the projects as buildings
  * in a city at night, the skills on a metro train, the job at a desk beside the line, the contact form
  * under a radio dish, and the room the page began in, at sunrise.
- * Phones and reduced motion get the same copy with stills.
+ * Reduced motion gets the same copy with stills.
  */
 export function Journey() {
-  const isDesktop = useMediaQuery("(min-width: 768px)");
-  const reduced = useReducedMotion();
-  const cinematic = isDesktop && !reduced;
+  const cinematic = useCinematic();
+  const lenis = useLenis();
   const hostRef = useRef<HTMLDivElement>(null);
   const panels = useRef<(HTMLElement | null)[]>([]);
   const stills = useRef<(HTMLDivElement | null)[]>([]);
@@ -92,8 +92,10 @@ export function Journey() {
   const signal = useRef<Signal>({ phase: "idle", aim: 0, time: 0 });
   const monitor = useRef<HTMLDivElement>(null);
   const [atDesk, setAtDesk] = useState(false);
+  /** On phones, whether the job's bullet points are unfolded. */
+  const [more, setMore] = useState(false);
   const [study, setStudy] = useState<{ index: number; closing: boolean } | null>(null);
-  /** On phones the case studies unfold in place instead. */
+  /** Without 3D the case studies unfold in place instead. */
   const [unfolded, setUnfolded] = useState<number | null>(null);
   const openers = useRef<(HTMLButtonElement | null)[]>([]);
   const [near, setNear] = useState(false);
@@ -155,8 +157,12 @@ export function Journey() {
     const update = () => {
       const host = hostRef.current;
       if (!host) return;
-      const travelled = -host.getBoundingClientRect().top / window.innerHeight;
-      const past = travelled - DIVE_SCREENS;
+      const travelled = -host.getBoundingClientRect().top / screenHeight();
+      // A phone scrolls the page to lift a field above its keyboard; the view holds still meanwhile.
+      // Further away the visitor has left through the menu, which may leave the field focused.
+      const form = CONTACT * STEP_SCREENS;
+      const near = Math.abs(travelled - DIVE_SCREENS - form) < 1;
+      const past = near && host.contains(typingField()) ? form : travelled - DIVE_SCREENS;
       const at = past < 0 ? past / DIVE_SCREENS : past / STEP_SCREENS;
       progress.current = at;
       // Full cloud, or the first still, hides Earth from here on.
@@ -195,11 +201,33 @@ export function Journey() {
     };
   }, [cinematic, drawn]);
 
+  // Once the keyboard is away the page goes back to where the form belongs.
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!cinematic || !host || !lenis) return;
+    let timer = 0;
+    const onLeave = (event: FocusEvent) => {
+      if (!(event.target as HTMLElement).matches("input, textarea") || !window.matchMedia("(pointer: coarse)").matches) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (typingField() || lenis.isLocked) return;
+        const rest = host.getBoundingClientRect().top + window.scrollY + (DIVE_SCREENS + CONTACT * STEP_SCREENS) * screenHeight();
+        // Anything further away is the visitor leaving through the menu.
+        if (Math.abs(window.scrollY - rest) < screenHeight()) lenis.scrollTo(rest, { immediate: true, force: true });
+      }, 120);
+    };
+    host.addEventListener("focusout", onLeave);
+    return () => {
+      window.clearTimeout(timer);
+      host.removeEventListener("focusout", onLeave);
+    };
+  }, [cinematic, lenis]);
+
   const job = experience[experience.length - 1];
-  const stop = (index: number) => ({ top: `${(DIVE_SCREENS + index * STEP_SCREENS) * 100}vh` });
+  const stop = (index: number) => ({ top: `${(DIVE_SCREENS + index * STEP_SCREENS) * 100}svh` });
 
   return (
-    <div ref={hostRef} className="relative md:motion-safe:h-[1440vh]">
+    <div ref={hostRef} className="relative motion-safe:h-[1440svh]">
       {/* Where each scroll comes to rest, and where the menu's links land. */}
       {STOPS.map((stopAt, index) => (
         <div
@@ -207,13 +235,13 @@ export function Journey() {
           id={cinematic && "id" in stopAt ? stopAt.id : undefined}
           data-flight-stop=""
           data-flight-seconds={stopAt.seconds}
-          className="absolute hidden md:motion-safe:block"
+          className="absolute hidden motion-safe:block"
           style={stop(index)}
           aria-hidden
         />
       ))}
 
-      <div className="md:motion-safe:sticky md:motion-safe:top-0 md:motion-safe:h-screen md:motion-safe:overflow-hidden">
+      <div className="motion-safe:sticky motion-safe:top-0 motion-safe:h-dvh motion-safe:overflow-hidden">
         {cinematic ? (
           <div className="absolute inset-0" aria-hidden>
             {!drawn
@@ -261,7 +289,7 @@ export function Journey() {
           id={cinematic ? undefined : "projects"}
           panels={panels}
           shade="top"
-          className="pt-24 md:motion-safe:items-center md:motion-safe:pt-[15vh] md:motion-safe:text-center"
+          className="pt-24 motion-safe:items-center motion-safe:pt-[15svh] motion-safe:text-center"
         >
           <h2 className="font-display text-[clamp(3.25rem,11vw,9rem)] font-semibold leading-none tracking-[-0.04em] text-white">
             Projects
@@ -279,9 +307,9 @@ export function Journey() {
             panels={panels}
             shade="side"
             away={reading}
-            className="pt-16 md:motion-safe:pt-28 lg:motion-safe:justify-center lg:motion-safe:pt-0"
+            className="pt-16 motion-safe:pt-24 md:motion-safe:pt-28 side:motion-safe:justify-center side:motion-safe:pt-0"
           >
-            <div className="max-w-xl lg:max-w-[min(29rem,33vw)]">
+            <div className="max-w-xl side:max-w-[min(29rem,33vw)]">
               <h3 className="font-display text-[clamp(2.5rem,5vw,4.75rem)] font-semibold leading-none tracking-[-0.035em] text-white">
                 {project.title}
               </h3>
@@ -329,7 +357,7 @@ export function Journey() {
           index={SKILLS}
           id={cinematic ? undefined : "skills"}
           panels={panels}
-          className="pt-24 md:motion-safe:items-center md:motion-safe:pt-[13vh] md:motion-safe:text-center"
+          className="pt-24 motion-safe:items-center motion-safe:pt-[13svh] motion-safe:text-center"
           shade="top"
         >
           <h2 className="font-display text-[clamp(3.25rem,11vw,9rem)] font-semibold leading-none tracking-[-0.04em] text-white">
@@ -372,19 +400,26 @@ export function Journey() {
           id={cinematic ? undefined : "experience"}
           panels={panels}
           shade="side"
-          className="pt-24 md:motion-safe:pt-24 lg:motion-safe:justify-center lg:motion-safe:pt-0"
+          className={cn(
+            "pt-24 motion-safe:pt-20 md:motion-safe:pt-24 side:motion-safe:justify-center side:motion-safe:pt-0",
+            // Unfolded, the text needs the room the monitor takes.
+            more && "max-md:z-[11]",
+            "[@media(max-height:620px)]:max-md:motion-safe:pt-[4.5rem]",
+          )}
         >
-          <div className="max-w-xl lg:max-w-[min(25rem,28vw)]">
-            <h2 className="font-display text-[clamp(2.75rem,5vw,4.75rem)] font-semibold leading-none tracking-[-0.035em] text-white">
+          <div className="max-w-xl side:max-w-[min(25rem,28vw)]">
+            <h2 className="font-display text-[clamp(2.75rem,5vw,4.75rem)] [@media(max-height:620px)]:max-md:text-3xl font-semibold leading-none tracking-[-0.035em] text-white">
               Experience
             </h2>
-            <p className="mt-6 text-xl font-medium text-white md:text-2xl">{job.role}</p>
-            <p className="mt-1.5 text-base text-white/85">{job.company}</p>
-            <p className="mt-1.5 text-sm text-white/70">{job.period}</p>
+            <p className="mt-3 text-lg font-medium text-white [@media(max-height:620px)]:max-md:mt-1 md:mt-6 md:text-2xl">{job.role}</p>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-3 md:mt-1.5 md:block">
+              <p className="text-base text-white/85">{job.company}</p>
+              <p className="text-sm text-white/70 md:mt-1.5">{job.period}</p>
+            </div>
           </div>
           <Still index={EXPERIENCE} />
           {/* The terminal types itself out; this is the same text for screen readers. */}
-          <div className="sr-only">
+          <div className={cn("sr-only", cinematic && "max-md:hidden side:block")}>
             <p>{job.detail}</p>
             <ul>
               {job.points.map((point) => (
@@ -392,6 +427,30 @@ export function Journey() {
               ))}
             </ul>
           </div>
+          {/* The monitor is too small to read on a phone, so the same text lies on the desk below it. */}
+          {cinematic ? (
+            <div className="pointer-events-auto absolute inset-x-3 bottom-3 rounded-2xl border border-white/15 bg-black/90 p-4 md:hidden side:hidden">
+              <p className="text-sm leading-relaxed text-white/85">{job.detail}</p>
+              <div
+                className={cn("grid transition-[grid-template-rows] duration-500 ease-out", more ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}
+                inert={!more}
+              >
+                <ul className="list-disc space-y-2 overflow-hidden pl-4 text-sm leading-relaxed text-white/85 marker:text-white/50">
+                  {job.points.map((point) => (
+                    <li key={point} className="first:mt-3">{point}</li>
+                  ))}
+                </ul>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMore(!more)}
+                aria-expanded={more}
+                className="mt-1 -mb-2 inline-flex h-11 items-center text-sm font-semibold text-white underline decoration-white/40 underline-offset-4"
+              >
+                {more ? "Show less" : "What I work on"}
+              </button>
+            </div>
+          ) : null}
           {cinematic ? null : (
             <div className="mt-6 max-w-[68rem]" aria-hidden>
               <ClaudeCodeTerminal />
@@ -404,7 +463,7 @@ export function Journey() {
           id={cinematic ? undefined : "contact"}
           panels={panels}
           shade="side"
-          className="pt-24 md:motion-safe:pt-24 lg:motion-safe:justify-center lg:motion-safe:pt-[7vh]"
+          className="pt-24 motion-safe:pt-20 md:motion-safe:pt-24 side:motion-safe:justify-center side:motion-safe:pt-[7svh]"
         >
           <div className="max-w-xl md:motion-safe:w-[min(27rem,42vw)]">
             <h2 className="font-display text-[clamp(2.75rem,min(5vw,9vh),4.75rem)] font-semibold leading-none tracking-[-0.035em] text-white">
@@ -426,7 +485,7 @@ export function Journey() {
           <Still index={CONTACT} />
         </Panel>
 
-        <Panel index={HOME} panels={panels} shade="foot" className="pt-20 md:motion-safe:pt-0">
+        <Panel index={HOME} panels={panels} shade="foot" className="pt-20 motion-safe:pt-0">
           <Still index={HOME} flush />
           <HomeFooter />
         </Panel>
@@ -449,8 +508,8 @@ export function Journey() {
 /** Darkens the view behind the copy, and nowhere else. */
 const SHADES = {
   top: "bg-[radial-gradient(ellipse_60%_46%_at_50%_24%,rgba(0,0,0,0.62),transparent)]",
-  side: "bg-[linear-gradient(to_bottom,rgba(0,0,0,0.72),transparent_62%)] lg:bg-[linear-gradient(to_right,rgba(0,0,0,0.74),rgba(0,0,0,0.45)_28%,transparent_52%)]",
-  foot: "bg-[linear-gradient(to_top,rgba(8,5,3,0.82),rgba(8,5,3,0.42)_24%,transparent_44%)]",
+  side: "bg-[linear-gradient(to_bottom,rgba(0,0,0,0.82),rgba(0,0,0,0.6)_42%,transparent_68%)] md:bg-[linear-gradient(to_bottom,rgba(0,0,0,0.72),transparent_62%)] side:bg-[linear-gradient(to_right,rgba(0,0,0,0.74),rgba(0,0,0,0.45)_28%,transparent_52%)]",
+  foot: "bg-[linear-gradient(to_top,rgba(8,5,3,0.9),rgba(8,5,3,0.66)_42%,transparent_72%),linear-gradient(to_bottom,rgba(8,5,3,0.94)_7%,transparent_28%)] md:bg-[linear-gradient(to_top,rgba(8,5,3,0.82),rgba(8,5,3,0.42)_24%,transparent_44%)]",
 };
 
 function Panel({
@@ -478,17 +537,17 @@ function Panel({
         panels.current[index] = node;
       }}
       className={cn(
-        "relative flex flex-col px-4 sm:px-6 md:px-10 lg:px-14 md:motion-safe:pointer-events-none md:motion-safe:absolute md:motion-safe:inset-0",
+        "relative flex flex-col px-4 sm:px-6 md:px-10 side:px-14 motion-safe:pointer-events-none motion-safe:absolute motion-safe:inset-0",
         className,
       )}
     >
-      <div aria-hidden className={cn("absolute inset-0 -z-10 hidden md:motion-safe:block", SHADES[shade])} />
+      <div aria-hidden className={cn("absolute inset-0 -z-10 hidden motion-safe:block", SHADES[shade])} />
       <div
         inert={away}
         className={cn(
           "contents",
-          shade === "side" && "md:motion-safe:block md:motion-safe:transition-[opacity,transform] md:motion-safe:duration-500",
-          away && "md:motion-safe:-translate-y-6 md:motion-safe:opacity-0",
+          shade === "side" && "motion-safe:block motion-safe:transition-[opacity,transform] motion-safe:duration-500",
+          away && "motion-safe:-translate-y-6 motion-safe:opacity-0",
         )}
       >
         {children}
@@ -506,8 +565,8 @@ function Still({ index, flush = false }: { index: number; flush?: boolean }) {
       height={810}
       sizes="(max-width: 767px) 100vw, 1100px"
       className={cn(
-        "h-auto max-w-[68rem] md:motion-safe:hidden",
-        flush ? "-mx-4 w-[calc(100%+2rem)] max-w-none sm:-mx-6 sm:w-[calc(100%+3rem)] md:-mx-10 md:w-[calc(100%+5rem)] lg:-mx-14 lg:w-[calc(100%+7rem)]" : "mt-9 w-full",
+        "h-auto max-w-[68rem] motion-safe:hidden",
+        flush ? "-mx-4 w-[calc(100%+2rem)] max-w-none sm:-mx-6 sm:w-[calc(100%+3rem)] md:-mx-10 md:w-[calc(100%+5rem)] side:-mx-14 side:w-[calc(100%+7rem)]" : "mt-9 w-full",
       )}
     />
   );

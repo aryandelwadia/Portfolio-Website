@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useLenis } from "lenis/react";
+import { screenHeight, typingField } from "@/lib/screen";
 
 /** Seconds for the flight from the hero to About, in each direction. */
 const OUT_SECONDS = 4.2;
@@ -40,7 +41,7 @@ export function useAutoFlight(enabled: boolean, screens: number) {
     let touchY: number | null = null;
     let touchUsed = false;
 
-    const landing = () => Math.round(window.innerHeight * screens);
+    const landing = () => Math.round(screenHeight() * screens);
     const stops = () => {
       const marked = [...document.querySelectorAll<HTMLElement>("[data-flight-stop]")].map((node) => {
         const box = node.getBoundingClientRect();
@@ -141,6 +142,11 @@ export function useAutoFlight(enabled: boolean, screens: number) {
     };
     const onTouchMove = (event: TouchEvent) => {
       if (touchY === null || event.touches.length !== 1) return;
+      // With the keyboard up a swipe looks around the form; the journey goes on once it is away.
+      if (typingField()) {
+        if ((window.visualViewport?.height ?? 0) < screenHeight() * 0.85) return;
+        typingField()?.blur();
+      }
       settle();
       const moved = touchY - event.touches[0].clientY;
       if (moved === 0) return;

@@ -6,6 +6,7 @@ import { Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import { isCovered, onCovered } from "@/lib/covered";
 import { measureFrame, useResolution } from "@/lib/resolution";
+import { screenHeight } from "@/lib/screen";
 import { skipShaderLogs } from "@/components/three/prepare";
 import { Earth } from "@/components/three/about/Earth";
 import { Satellite } from "@/components/three/about/Satellite";
@@ -68,7 +69,7 @@ function ScrollProgress({
     const section = sectionRef.current;
     const phases = phasesRef.current;
     if (!section || !phases || !progress.current) return;
-    const rise = 1 - section.getBoundingClientRect().top / window.innerHeight;
+    const rise = 1 - section.getBoundingClientRect().top / screenHeight();
     const box = phases.getBoundingClientRect();
     const phase = -box.top / (box.height / 4);
     progress.current.rise = rise;

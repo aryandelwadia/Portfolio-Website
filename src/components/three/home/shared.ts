@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import * as THREE from "three";
+import { mapUrl } from "@/lib/phone";
 import { uploadInStrips } from "@/components/three/prepare";
 import { retry } from "@/components/three/about/shared";
 import * as shaders from "@/components/three/city/shaders";
@@ -28,7 +29,7 @@ export async function loadHomeMap(gl: THREE.WebGLRenderer, name: string) {
   return retry(async () => {
     const loader = new THREE.ImageBitmapLoader();
     loader.setOptions({ imageOrientation: "none", premultiplyAlpha: "none", colorSpaceConversion: "none" });
-    const map = new THREE.Texture(await loader.loadAsync(`${HOME}/${name}.webp${HOME_VERSION}`));
+    const map = new THREE.Texture(await loader.loadAsync(mapUrl(`${HOME}/${name}.webp`) + HOME_VERSION));
     map.flipY = false;
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;

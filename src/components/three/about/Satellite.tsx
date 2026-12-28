@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import { isSide } from "@/lib/screen";
 import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { calm } from "@/lib/calm";
@@ -16,6 +17,7 @@ import {
   loadMap,
   stage,
   type AboutProgress,
+  upright,
 } from "@/components/three/about/shared";
 
 const BASE = "/models/satellite";
@@ -379,13 +381,13 @@ export function Satellite({ progress }: { progress: RefObject<AboutProgress> }) 
       part.points.visible = model.dots.uOpacity.value > 0.005;
     }
 
-    // Beside the copy on wide screens, below it on narrow ones. Matches the lg breakpoint.
-    const wide = window.innerWidth >= 1024;
+    // Beside the copy on wide screens, below it on narrow ones. Matches the `side:` variant.
+    const wide = isSide();
     const aspect = state.size.width / state.size.height;
     const height = EARTH_FRAME / 2;
     const width = height * aspect;
     const scale = wide ? Math.min(width * 0.058, 0.7) * (1 - 0.1 * apart) : Math.min(width * 0.088, 0.5) * (1 - 0.1 * apart);
-    scratch.hold.set(wide ? width * 0.2 : 0, wide ? 0.1 : height * -0.08, 0);
+    scratch.hold.set(wide ? width * 0.2 : 0, wide ? 0.1 : height * (-0.08 - 0.12 * upright(aspect)), 0);
 
     // The last phase carries it up onto an orbit around the same Earth.
     const radius = placeEarth({ ...progress.current, phase: Math.min(phase, 3.24) }, aspect, scratch.centre);

@@ -5,8 +5,8 @@ import Image from "next/image";
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Lamp, Scan } from "lucide-react";
 import type { RoomFocus } from "@/components/three/HeroRoomScene";
+import { useCinematic } from "@/hooks/useCinematic";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { cn } from "@/lib/cn";
 import { heroLoaded, heroStillLoaded } from "@/lib/heroLoad";
 
@@ -57,8 +57,9 @@ type HeroRoomProps = {
 };
 
 export function HeroRoom({ focus, onFocusChange, flight }: HeroRoomProps) {
-  const reduced = useReducedMotion();
-  const isDesktop = useMediaQuery("(min-width: 768px)");
+  const cinematic = useCinematic();
+  /** Phones, upright or sideways, have no room to look around in. */
+  const small = useMediaQuery("(max-width: 767px), ((orientation: landscape) and (max-height: 500px))");
 
   const hostRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
@@ -72,7 +73,7 @@ export function HeroRoom({ focus, onFocusChange, flight }: HeroRoomProps) {
   const [still, setStill] = useState(false);
   const [lampsOn, setLampsOn] = useState(true);
 
-  const allow3d = isDesktop && !reduced && !failed;
+  const allow3d = cinematic && !failed;
   const interactive = allow3d && live;
 
   const handleReady = useCallback(() => {
@@ -90,10 +91,10 @@ export function HeroRoom({ focus, onFocusChange, flight }: HeroRoomProps) {
     heroLoaded();
   }, [onFocusChange]);
 
-  // Phones and reduced motion only get the still, so there the hero is loaded once that is.
+  // Reduced motion only gets the still, so there the hero is loaded once that is.
   useEffect(() => {
     if (!still) return;
-    const scene = window.matchMedia("(min-width: 768px) and (prefers-reduced-motion: no-preference)");
+    const scene = window.matchMedia("(prefers-reduced-motion: no-preference)");
     const sync = () => {
       if (!scene.matches) heroLoaded();
     };
@@ -103,11 +104,9 @@ export function HeroRoom({ focus, onFocusChange, flight }: HeroRoomProps) {
   }, [still]);
 
   useEffect(() => {
-    if (!allow3d) {
-      setLive(false);
-      onFocusChange(null);
-    }
-  }, [allow3d, onFocusChange]);
+    if (!allow3d) setLive(false);
+    if (!allow3d || small) onFocusChange(null);
+  }, [allow3d, small, onFocusChange]);
 
   useEffect(() => {
     const node = hostRef.current;
@@ -183,7 +182,7 @@ export function HeroRoom({ focus, onFocusChange, flight }: HeroRoomProps) {
       {/* Shades the ceiling behind the menu, and lets the stars fade towards About. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 hidden h-40 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.82),rgba(0,0,0,0))] opacity-[var(--hero-shade,1)] md:motion-safe:block"
+        className="pointer-events-none absolute inset-x-0 top-0 hidden h-40 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.82),rgba(0,0,0,0))] opacity-[var(--hero-shade,1)] motion-safe:block"
       />
       <div
         aria-hidden
@@ -200,7 +199,7 @@ export function HeroRoom({ focus, onFocusChange, flight }: HeroRoomProps) {
         />
       </div>
 
-      {interactive ? (
+      {interactive && !small ? (
         <div ref={anchorRef} className="absolute left-0 top-0 z-20 will-change-transform">
           <button
             ref={exploreRef}

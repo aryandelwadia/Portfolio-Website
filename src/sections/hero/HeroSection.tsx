@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RoomFocus } from "@/components/three/HeroRoomScene";
 import { useAutoFlight } from "@/hooks/useAutoFlight";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useCinematic } from "@/hooks/useCinematic";
 import { usePortfolioReady } from "@/hooks/usePortfolioReady";
-import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { screenHeight } from "@/lib/screen";
 import { HeroCopy } from "@/sections/hero/HeroCopy";
 import { HeroRoom } from "@/sections/hero/HeroRoom";
 
@@ -20,15 +20,13 @@ const ramp = (from: number, to: number, value: number) => {
 };
 
 /**
- * Desktop: the stage is pinned for 2.5 screens. One small scroll flies the camera out of
+ * The stage is pinned for 2.5 screens. One small scroll flies the camera out of
  * the window into space, and About overlaps the last screen so its Earth rises
- * over the same stars. Phones and reduced motion get an ordinary section.
+ * over the same stars. Reduced motion gets an ordinary section.
  */
 export function HeroSection() {
   const [focus, setFocus] = useState<RoomFocus>(null);
-  const isDesktop = useMediaQuery("(min-width: 768px)");
-  const reduced = useReducedMotion();
-  const cinematic = isDesktop && !reduced;
+  const cinematic = useCinematic();
   const ready = usePortfolioReady();
   useAutoFlight(cinematic && ready, LANDING_SCREENS);
 
@@ -40,7 +38,7 @@ export function HeroSection() {
   const update = useCallback(() => {
     const section = sectionRef.current;
     if (!section) return;
-    const travelled = -section.getBoundingClientRect().top / window.innerHeight;
+    const travelled = -section.getBoundingClientRect().top / screenHeight();
     const progress = cinematic ? Math.max(0, travelled / FLIGHT_SCREENS) : 0;
     flight.current = progress;
     const chrome = 1 - ramp(0.02, 0.2, progress);
@@ -66,9 +64,9 @@ export function HeroSection() {
     <section
       ref={sectionRef}
       id="home"
-      className="relative w-full scroll-mt-28 md:motion-safe:-mt-[88px] md:motion-safe:h-[350vh]"
+      className="relative w-full scroll-mt-28 motion-safe:-mt-[76px] md:motion-safe:-mt-[88px] motion-safe:h-[350svh]"
     >
-      <div className="relative min-h-[calc(100svh-5rem)] w-full overflow-hidden md:motion-safe:sticky md:motion-safe:top-0 md:motion-safe:h-screen">
+      <div className="relative min-h-[calc(100svh-5rem)] w-full overflow-hidden motion-safe:sticky motion-safe:top-0 motion-safe:h-dvh">
         <HeroRoom focus={focus} onFocusChange={setFocus} flight={flight} />
         <div ref={copyRef} className="pointer-events-none relative h-full opacity-[var(--hero-chrome,1)]">
           <HeroCopy hidden={focus !== null} />

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { upright } from "@/components/three/about/shared";
 import { coverFov } from "@/components/three/room/flight";
 
 /**
@@ -124,8 +125,10 @@ export function travel(camera: THREE.PerspectiveCamera, position: number, aspect
     // Far enough back for the whole width of the screen.
     const across = 2 * Math.tan(THREE.MathUtils.degToRad(19)) * Math.min(1.75, Math.max(1, 16 / 9 / aspect)) * aspect;
     camera.position.x += (1.328 - Math.max(0.9, 1.08 / across)) * desk;
-    camera.position.y += 0.05 * desk;
-    look.y += 0.05 * desk;
+    // Phones also have copy below it.
+    const lift = 0.05 - 0.09 * upright(aspect);
+    camera.position.y += lift * desk;
+    look.y += lift * desk;
     for (const point of [camera.position, look]) point.z += 0.235 * desk;
   }
   if (signal > 0) {
@@ -135,7 +138,7 @@ export function travel(camera: THREE.PerspectiveCamera, position: number, aspect
   }
   const reach = camera.position.distanceTo(look);
   // On tall windows the copy sits above, so the building moves down.
-  look.y += narrow * reach * 0.17 * smooth(t, 0.4, 1);
+  look.y += narrow * reach * (0.17 + 0.2 * upright(aspect)) * smooth(t, 0.4, 1);
   // Indoors the view barely drifts, so the copy on the monitor stays easy to read.
   const calm = 1 - 0.75 * smooth(t, 7.8, 8) * (1 - smooth(t, 8, 8.2));
   look.x += x * reach * 0.012 * calm * (1 - smooth(t, 7.6, 7.9) * (1 - smooth(t, 8.1, 8.4)));
