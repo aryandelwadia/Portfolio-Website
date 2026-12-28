@@ -139,7 +139,7 @@ export function PageLoader() {
       )}
     >
       {/* Same box and crop as the hero, so the picture stays put when the loader leaves. */}
-      <div className="absolute inset-x-0 top-[76px] h-[calc(100svh-5rem)] overflow-hidden md:top-[88px] md:motion-safe:top-0 md:motion-safe:h-screen">
+      <div className="absolute inset-x-0 top-[76px] h-[calc(100svh-5rem)] overflow-hidden md:top-[88px] motion-safe:top-0 motion-safe:h-dvh">
         {LIGHTS.map((light, index) => (
           <Image
             key={light.src}
@@ -155,7 +155,7 @@ export function PageLoader() {
             )}
           />
         ))}
-        <div className="absolute inset-x-0 top-0 hidden h-40 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.82),rgba(0,0,0,0))] md:motion-safe:block" />
+        <div className="absolute inset-x-0 top-0 hidden h-40 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.82),rgba(0,0,0,0))] motion-safe:block" />
         <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.92)_0%,rgba(0,0,0,0.6)_20%,rgba(0,0,0,0.12)_40%,rgba(0,0,0,0)_54%)]" />
 
         <div

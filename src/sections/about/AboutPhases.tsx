@@ -10,16 +10,16 @@ const STILLS = [
 ];
 
 /**
- * The four working phases. On desktop each one holds beside the 3D satellite while
- * that phase of the build plays behind it, one scroll at a time. Phones and reduced motion get stills instead.
+ * The four working phases. Each one holds beside the 3D satellite while
+ * that phase of the build plays behind it, one scroll at a time. Reduced motion gets stills instead.
  */
 export function AboutPhases({ phasesRef }: { phasesRef: RefObject<HTMLDivElement | null> }) {
   return (
-    <div ref={phasesRef} className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-14">
+    <div ref={phasesRef} className="relative z-10 px-4 sm:px-6 md:px-10 side:px-14">
       {aboutPhases.map((phase, index) => (
-        <article key={phase.title} data-flight-stop className="mx-auto max-w-[90rem] py-14 md:motion-safe:h-[140vh] md:motion-safe:py-0">
-          <div className="flex flex-col md:motion-safe:sticky md:motion-safe:top-0 md:motion-safe:h-screen md:motion-safe:pt-32 lg:motion-safe:justify-center lg:motion-safe:pt-0">
-            <div className="max-w-xl lg:max-w-[min(34rem,38vw)]">
+        <article key={phase.title} data-flight-stop className="mx-auto max-w-[90rem] py-14 motion-safe:h-[140svh] motion-safe:py-0">
+          <div className="flex flex-col motion-safe:sticky motion-safe:top-0 motion-safe:h-dvh motion-safe:pt-24 md:motion-safe:pt-32 side:motion-safe:justify-center side:motion-safe:pt-0">
+            <div className="max-w-xl side:max-w-[min(34rem,38vw)]">
               <p className="text-sm font-medium text-white/65">
                 Phase {index + 1} of {aboutPhases.length}
               </p>
@@ -36,7 +36,7 @@ export function AboutPhases({ phasesRef }: { phasesRef: RefObject<HTMLDivElement
               width={840}
               height={560}
               sizes="(max-width: 767px) 100vw, 840px"
-              className="mt-8 h-auto w-full max-w-[52rem] md:motion-safe:hidden"
+              className="mt-8 h-auto w-full max-w-[52rem] motion-safe:hidden"
             />
           </div>
         </article>

@@ -4,8 +4,9 @@ import { useEffect, useRef, useState, type FormEvent, type RefObject } from "rea
 import type { Signal } from "@/components/three/home/shared";
 import { sendContactForm } from "@/lib/email";
 
+/** Under 16px Safari on iPhones zooms into a field as soon as it is tapped. */
 const field =
-  "mt-1.5 w-full rounded-lg border border-white/25 bg-[#070b16]/75 px-3.5 py-2.5 text-[0.9375rem] text-white transition-colors placeholder:text-white/55 hover:border-white/45 focus:border-white focus:outline-2 focus:outline-offset-2 focus:outline-[var(--accent)]";
+  "mt-1.5 w-full rounded-lg border border-white/25 bg-[#070b16]/75 px-3.5 py-2.5 text-[16px] text-white transition-colors md:text-[0.9375rem] pointer-coarse:text-[16px] placeholder:text-white/55 hover:border-white/45 focus:border-white focus:outline-2 focus:outline-offset-2 focus:outline-[var(--accent)]";
 
 type State = { kind: "idle" | "sending" | "flying" | "sent" } | { kind: "error"; text: string };
 
@@ -54,8 +55,8 @@ export function ContactForm({ signal, flying }: ContactFormProps) {
   const busy = state.kind === "sending";
 
   return (
-    <form ref={form} onSubmit={onSubmit} className="pointer-events-auto mt-6 grid gap-3.5 text-sm text-white/90">
-      <div className="grid gap-3.5 sm:grid-cols-2">
+    <form ref={form} onSubmit={onSubmit} className="pointer-events-auto mt-5 grid gap-3.5 text-sm md:mt-6 text-white/90">
+      <div className="grid gap-3.5 sm:grid-cols-2 [@media(max-height:680px)]:grid-cols-2">
         <label>
           Your name
           <input name="user_name" type="text" autoComplete="name" className={field} />

@@ -46,7 +46,7 @@ function IstClock() {
       aria-live="polite"
       aria-label={`India Standard Time ${time}`}
     >
-      <p className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-white/90 tabular-nums md:text-[12px]">
+      <p className="inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-[10px] font-medium uppercase tracking-[0.02em] text-white/90 tabular-nums sm:gap-2 sm:text-[11px] sm:tracking-[0.06em] md:text-[12px]">
         <span
           className="breathe size-1.5 shrink-0 rounded-full bg-[var(--accent)]"
           aria-hidden

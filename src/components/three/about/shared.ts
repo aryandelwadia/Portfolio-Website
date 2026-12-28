@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mapUrl } from "@/lib/phone";
 
 /** Scroll state shared by everything in the About scene, updated once per frame. */
 export type AboutProgress = {
@@ -14,6 +15,9 @@ export const ease = (from: number, to: number, value: number) => {
   const t = clamp01((value - from) / (to - from));
   return t * t * (3 - 2 * t);
 };
+
+/** 1 on an upright phone, where the copy takes the top half and the scene the bottom half; 0 on anything wider. */
+export const upright = (aspect: number) => clamp01((0.85 - aspect) / 0.2);
 
 /** How far the animation belonging to phase `index` (from 0) has played. */
 export const stage = (index: number, phase: number) =>
@@ -35,7 +39,7 @@ export async function loadMap(
 ) {
   const loader = new THREE.ImageBitmapLoader();
   loader.setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" });
-  const map = new THREE.Texture(await loader.loadAsync(url + ASSET_VERSION));
+  const map = new THREE.Texture(await loader.loadAsync(mapUrl(url) + ASSET_VERSION));
   map.flipY = false;
   if (gray) {
     map.format = THREE.RedFormat;

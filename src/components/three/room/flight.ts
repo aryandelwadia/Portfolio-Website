@@ -31,6 +31,18 @@ export const flightCurve = new THREE.CubicInterpolant(
 const FILM_WIDTH = 36;
 const RENDER_ASPECT = 16 / 9;
 
+/**
+ * Upright phones only see a slice of the room, so it is taken from a little left of the middle, where the
+ * bed, the shelves and the window are. The same crop as `object-position: 38%` on the hero's picture. Call after
+ * setting the lens; `amount` fades it out.
+ */
+export function frameUpright(camera: THREE.PerspectiveCamera, width: number, height: number, amount: number) {
+  const slice = Math.min(1, width / height / RENDER_ASPECT);
+  const shift = width < 768 ? (0.24 * (1 - slice) * amount) / slice : 0;
+  camera.projectionMatrix.elements[8] = -shift;
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+}
+
 /** Same crop as `object-fit: cover` on a 16:9 picture. */
 export function coverFov(lens: number, aspect: number) {
   const halfWidth = FILM_WIDTH / 2 / lens;

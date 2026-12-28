@@ -29,6 +29,7 @@ test("desktop opens with the 3D room and every section", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
   await expect(page.locator("#home canvas")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Explore the room" })).toBeVisible();
   await expectSections(page);
   expect(problems).toEqual([]);
 });
@@ -36,8 +37,30 @@ test("desktop opens with the 3D room and every section", async ({ page }) => {
 test.describe("phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test("shows every section with its pictures and no 3D", async ({ page }) => {
+  test("plays the 3D journey with light textures, one swipe per stop", async ({ page }) => {
     const problems = watch(page);
+    const maps: string[] = [];
+    page.on("request", (request) => maps.push(new URL(request.url()).pathname));
+    await open(page);
+    await expect(page.locator("#home canvas")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Explore the room" })).toHaveCount(0);
+    await expectSections(page);
+    expect(maps).toContain("/models/room/small/day-a.webp");
+    expect(maps, "too heavy for a phone").not.toContain("/models/room/day-a.webp");
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(overflow, "sideways scroll").toBeLessThanOrEqual(0);
+
+    const touch = await page.context().newCDPSession(page);
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 300, y: 600 }] });
+    for (const y of [580, 540, 480]) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 300, y }] });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect.poll(() => page.evaluate(() => Math.abs(scrollY - innerHeight * 2.6)), "lands on About").toBeLessThan(3);
+    expect(problems).toEqual([]);
+  });
+
+  test("reduced motion shows every section with its pictures and no 3D", async ({ page }) => {
+    const problems = watch(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page);
     await expectSections(page);
     await expect(page.locator("canvas")).toHaveCount(0);
@@ -57,6 +80,7 @@ test.describe("phone", () => {
     // Nothing may reach the real mail service from a test.
     await page.route("**/api.emailjs.com/**", (route) => route.abort());
     await open(page);
+    await page.locator('[id="contact"]').evaluate((stop) => stop.scrollIntoView({ behavior: "instant" }));
     const form = page.locator("form").filter({ has: page.locator('[name="user_message"]') });
     const valid = () => form.evaluate((element: HTMLFormElement) => element.checkValidity());
     expect(await valid()).toBe(false);

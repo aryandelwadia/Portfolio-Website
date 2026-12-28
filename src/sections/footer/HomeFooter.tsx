@@ -6,8 +6,8 @@ const link =
 /** The end of the journey: back in the room, with the sun up. */
 export function HomeFooter() {
   return (
-    <footer className="pointer-events-auto relative pb-8 pt-10 md:motion-safe:mt-auto md:motion-safe:pb-9 md:motion-safe:pt-0">
-      <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
+    <footer className="pointer-events-auto relative pb-8 pt-10 motion-safe:mt-auto motion-safe:pb-9 motion-safe:pt-0">
+      <div className="flex flex-col gap-10 side:flex-row side:items-end side:justify-between">
         <div>
           <h2 className="max-w-[17ch] font-display text-[clamp(2.5rem,min(4.4vw,8vh),4.25rem)] font-semibold leading-[0.98] tracking-[-0.035em] text-white">
             Powered by curiosity and bad WiFi.

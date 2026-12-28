@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { scrolling } from "@/lib/calm";
+import { isPhone } from "@/lib/phone";
 
-/** Pixels drawn per CSS pixel, sharpest first. Slower computers step down until motion is smooth. */
-const LEVELS = [1.5, 1.25, 1, 0.85];
+/** Pixels drawn per CSS pixel, sharpest first. Slower devices step down until motion is smooth. Phones have fewer, finer pixels. */
+const LEVELS = isPhone() ? [2, 1.5, 1.25, 1] : [1.5, 1.25, 1, 0.85];
 /** Slower than this (milliseconds per frame) reads as lag. */
 const SLOW = 1000 / 50;
 const SAMPLE = 80;

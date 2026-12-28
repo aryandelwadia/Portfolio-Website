@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { air as airChunk, worldVertex } from "@/components/three/city/shaders";
 import { LAST_STOP, SEAM } from "@/components/three/city/route";
 import { baked, DRACO, geometryOf, HOME, HOME_VERSION, loadHomeMap, type Air, type Now } from "@/components/three/home/shared";
-import { coverFov, FLIGHT_END, flightCurve, HOME_VIEW, v } from "@/components/three/room/flight";
+import { coverFov, FLIGHT_END, flightCurve, frameUpright, HOME_VIEW, v } from "@/components/three/room/flight";
 
 const ATLASES = { Atlas_A: "dawn-a", Atlas_B: "dawn-b", Atlas_C: "dawn-c", Atlas_D: "dawn-d" } as const;
 const RUGS = { Rug_bed: "dawn-rug-bed", Rug_read: "dawn-rug-read" } as const;
@@ -24,7 +24,7 @@ const aim = new THREE.Vector3();
 const flightAt = (at: number) => FLIGHT_END * (1 - THREE.MathUtils.clamp((at - SEAM) / (LAST_STOP - SEAM), 0, 1));
 
 /** The hero's camera, travelled in reverse; it comes to rest exactly where the page began. */
-export function roomCamera(camera: THREE.PerspectiveCamera, at: number, aspect: number, x: number, y: number) {
+export function roomCamera(camera: THREE.PerspectiveCamera, at: number, width: number, height: number, x: number, y: number) {
   const q = flightAt(at);
   const row = flightCurve.evaluate(q) as unknown as ArrayLike<number>;
   const inside = 1 - smooth(q, 0, 0.35);
@@ -40,8 +40,9 @@ export function roomCamera(camera: THREE.PerspectiveCamera, at: number, aspect: 
   camera.position.copy(spot);
   camera.lookAt(aim);
   camera.near = 0.05;
-  camera.fov = coverFov(row[5], aspect);
+  camera.fov = coverFov(row[5], width / height);
   camera.updateProjectionMatrix();
+  frameUpright(camera, width, height, inside);
 }
 
 /** The street outside at sunrise covers 64 x 70 degrees, centred on heading 125, 5 degrees down. */

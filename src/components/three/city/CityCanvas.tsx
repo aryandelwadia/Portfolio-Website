@@ -4,8 +4,10 @@ import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from "
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import { mapUrl } from "@/lib/phone";
 import { calm } from "@/lib/calm";
 import { measureFrame, useResolution } from "@/lib/resolution";
+import { isSide } from "@/lib/screen";
 import { ease, retry } from "@/components/three/about/shared";
 import { BLOCKS, buildCity, CARS, type BlockName, type Placed } from "@/components/three/city/layout";
 import { driving, standing, type Crowd } from "@/components/three/city/crowd";
@@ -42,7 +44,7 @@ export type CityProgress = RefObject<number>;
 async function loadAtlas(name: string) {
   const loader = new THREE.ImageBitmapLoader();
   loader.setOptions({ imageOrientation: "none", premultiplyAlpha: "none", colorSpaceConversion: "none" });
-  const map = new THREE.Texture(await loader.loadAsync(`${BASE}/${name.toLowerCase()}.webp${VERSION}`));
+  const map = new THREE.Texture(await loader.loadAsync(mapUrl(`${BASE}/${name.toLowerCase()}.webp`) + VERSION));
   map.flipY = false;
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
@@ -84,6 +86,8 @@ function City({ progress, shot, signal, screen, onReady, onFail }: CityProps) {
 
   useEffect(() => {
     const move = (event: PointerEvent) => {
+      // A finger leaves the screen without going back to the middle.
+      if (event.pointerType === "touch") return;
       pointer.current.x = (event.clientX / window.innerWidth) * 2 - 1;
       pointer.current.y = (event.clientY / window.innerHeight) * 2 - 1;
     };
@@ -374,11 +378,11 @@ function City({ progress, shot, signal, screen, onReady, onFail }: CityProps) {
     for (const crumb of crumbs) if (crumb) crumb.visible = at < 2.7;
     const lens = state.camera as THREE.PerspectiveCamera;
     if (outdoors) {
-      const wide = state.size.width >= 1024;
+      const wide = isSide();
       travel(lens, -0.7 + ease(-0.7, 0.02, at) * 0.7 + Math.max(at, 0), aspect, p.ex, p.ey, wide, signal.current.aim * ease(8.8, 9, at) * (1 - ease(9, 9.2, at)));
       focus(lens, shot.current, wide, aspect, p.ex, p.ey, delta);
     } else {
-      roomCamera(lens, at, aspect, p.ex, p.ey);
+      roomCamera(lens, at, state.size.width, state.size.height, p.ex, p.ey);
     }
     if (streets && world.current?.visible) {
       lens.updateMatrixWorld();

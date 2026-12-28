@@ -20,12 +20,12 @@ export default function Home() {
       </ThemeBand>
 
       {/* Overlaps the last screen of the pinned hero, so Earth rises over its stars. */}
-      <ThemeBand theme="dark" className="md:motion-safe:-mt-[100vh] md:motion-safe:bg-transparent">
+      <ThemeBand theme="dark" className="motion-safe:-mt-[100svh] motion-safe:bg-transparent">
         <AboutSection />
       </ThemeBand>
 
       {/* Overlaps the end of About, so the dive at Earth runs on into the clouds over the city. */}
-      <ThemeBand theme="dark" animate={false} className="md:motion-safe:-mt-[160vh] md:motion-safe:bg-transparent">
+      <ThemeBand theme="dark" animate={false} className="motion-safe:-mt-[160svh] motion-safe:bg-transparent">
         <Journey />
       </ThemeBand>
     </div>

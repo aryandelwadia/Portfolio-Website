@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { diving, ease, loadMap, retry, stage, type AboutProgress } from "@/components/three/about/shared";
+import { diving, ease, loadMap, retry, stage, upright, type AboutProgress } from "@/components/three/about/shared";
 import { uploadInStrips, warmPieces } from "@/components/three/prepare";
 
 const BASE = "/models/earth";
@@ -220,7 +220,7 @@ export function placeEarth(progress: AboutProgress, aspect: number, target: THRE
   // Lands with its edge just below the intro copy; starts higher so it appears early in the rise.
   const landedY = -0.07 * EARTH_FRAME - radius + 0.36 * EARTH_FRAME * (1 - ease(0.1, 1.05, progress.rise));
   const lowY = -0.5 * EARTH_FRAME - radius * 0.985;
-  const orbitY = -0.5 * EARTH_FRAME - radius * 0.62;
+  const orbitY = -0.5 * EARTH_FRAME - radius * (0.62 + 0.13 * upright(aspect));
   const x = THREE.MathUtils.lerp(0.06, 0.16, leave) * EARTH_FRAME * Math.min(aspect, 1.6);
   target.set(
     x,

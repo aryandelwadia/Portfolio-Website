@@ -18,7 +18,7 @@ export function AboutSection() {
     <section
       ref={sectionRef}
       id="about"
-      className="relative scroll-mt-28 overflow-x-clip bg-black md:motion-safe:bg-transparent md:motion-safe:bg-[linear-gradient(to_bottom,transparent_100vh,#000_100vh)] pb-6 md:motion-safe:pb-0"
+      className="relative scroll-mt-28 overflow-x-clip bg-black motion-safe:bg-transparent motion-safe:bg-[linear-gradient(to_bottom,transparent_100svh,#000_100svh)] pb-6 motion-safe:pb-0"
     >
       <div className="relative">
         <AboutScene sectionRef={sectionRef} phasesRef={phasesRef} />
@@ -33,7 +33,7 @@ export function AboutSection() {
               <ScrollBrightenText
                 text={profile.intro}
                 highlight="end-to-end web apps"
-                className="w-full max-w-none text-[clamp(2.4rem,5.8vw,4.75rem)] font-display font-semibold leading-[1.1] tracking-[-0.035em]"
+                className="w-full max-w-none text-[clamp(1.5rem,min(7.4vw,4.6svh),2.4rem)] md:text-[clamp(2.4rem,5.8vw,4.75rem)] [@media(max-height:500px)]:text-[7.6svh] font-display font-semibold leading-[1.1] tracking-[-0.035em]"
               />
             </div>
           </div>
@@ -43,13 +43,13 @@ export function AboutSection() {
             width={1440}
             height={480}
             sizes="(max-width: 767px) 200vw, 100vw"
-            className="-mx-4 mt-10 h-52 w-[calc(100%+2rem)] max-w-none object-cover object-top sm:-mx-6 sm:w-[calc(100%+3rem)] md:mx-0 md:h-auto md:w-full md:motion-safe:hidden"
+            className="-mx-4 mt-10 h-52 w-[calc(100%+2rem)] max-w-none object-cover object-top sm:-mx-6 sm:w-[calc(100%+3rem)] md:mx-0 md:h-auto md:w-full motion-safe:hidden"
           />
         </div>
 
         <AboutPhases phasesRef={phasesRef} />
         {/* Room for the dive towards Earth, which the Projects stage then covers. */}
-        <div aria-hidden className="hidden md:motion-safe:block md:motion-safe:h-[110vh]" />
+        <div aria-hidden className="hidden motion-safe:block motion-safe:h-[110svh]" />
       </div>
     </section>
   );
